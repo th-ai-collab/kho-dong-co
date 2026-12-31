@@ -10,7 +10,7 @@ export function LichSu({ log }: { log: SuKien[] }) {
   return (
     <>
       <label htmlFor="lq" style={{ marginTop: 0 }}>Lọc lịch sử</label>
-      <input id="lq" type="search" autoComplete="off" placeholder="Mã, vị trí, số đơn hoặc tên người" value={loc} onChange={(e) => setLoc(e.target.value)} />
+      <input id="lq" type="search" autoComplete="off" placeholder="Mã, vị trí hoặc tên người" value={loc} onChange={(e) => setLoc(e.target.value)} />
       <ul className="log" id="logs">
         {ds.map((e) => (
           <li key={e.id}>

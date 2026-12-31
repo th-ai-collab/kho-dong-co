@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Ke, Kho } from '../data/types';
-import { dangGiu, dungKhu, pallet } from '../lib/kho';
+import { dungKhu, pallet } from '../lib/kho';
 import { nhomCua } from '../lib/ma';
 import { oSo } from '../lib/soDo';
 
@@ -43,7 +43,7 @@ export function MatKe({ kho, nhom, khu, onKhu, chon, onCho, onKeo }: Props) {
   }, [keo, kho, onKeo]);
 
   // Kéo chỉ bằng chuột; trên điện thoại vuốt là cuộn, nên dùng cách bấm rồi bấm.
-  const nam = (id: string) => (e: PointerEvent) => { if (e.pointerType === 'mouse' && e.button === 0 && pallet(kho, id) && !dangGiu(kho, id)) { e.preventDefault(); setKeo({ id, x: e.clientX, y: e.clientY, bay: false }); } };
+  const nam = (id: string) => (e: PointerEvent) => { if (e.pointerType === 'mouse' && e.button === 0 && pallet(kho, id)) { e.preventDefault(); setKeo({ id, x: e.clientX, y: e.clientY, bay: false }); } };
   const nguon = keo?.bay ? keo.id : chon, skuNguon = pallet(kho, nguon)?.sku;
 
   const cho = (k: Ke, t: number, o: number, b: 'T' | 'P') => {

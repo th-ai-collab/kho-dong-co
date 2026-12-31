@@ -1,6 +1,6 @@
 # Kho động cơ 3D, bản chạy tại công ty
 
-Nhận đơn từ phần mềm bán hàng, dẫn đội lấy hàng tới từng motor trên mô hình 3D, bấm Done thì trừ tồn kho.
+Tra động cơ đang nằm ở đâu, chỉ đường tới đúng chỗ trên mô hình 3D, lấy hàng thì trừ tồn kho.
 
 ## Mở app
 
@@ -17,28 +17,6 @@ Muốn điện thoại hoặc máy khác cùng mạng công ty vào được, d�
 - Mỗi ngày app tự sao lưu một bản vào `data/sao-luu`, giữ 30 bản. Chép thư mục này sang ổ khác định kỳ, phòng khi hỏng máy.
 - Khôi phục: tắt app, xoá `kho.db`, `kho.db-wal`, `kho.db-shm`, chép bản sao lưu vào và đổi tên thành `kho.db`.
 
-## Gửi đơn vào app
-
-    POST http://localhost:4000/api/don
-    Content-Type: application/json
-
-    {
-      "ma": "DH/001",
-      "khach": "Công ty ABC",
-      "ghiChu": "Giao trước 10h",
-      "hang": [
-        { "sku": "GH28-0.75KW-25", "sl": 2 },
-        { "sku": "GV32-1.5KW-30", "sl": 1 }
-      ]
-    }
-
-- Thành công: `{ "ok": true, "ma": "DH/001" }`. Lỗi: `{ "loi": "..." }`, mã 400 (sai dữ liệu) hoặc 409 (đơn đã có nhưng khác hàng).
-- Gửi lại cùng một đơn không tạo trùng.
-- `sku` phải trùng mã trong app kho. Mã lạ vẫn nhận, nhưng đơn báo thiếu hàng.
-- Xem trạng thái: `GET /api/don/DH%2F001`, trường `trangThai` là `moi`, `xong` hoặc `huy` (dấu / viết thành %2F).
-
-Thử nhanh khi app đang mở: `npm run don-thu`.
-
 ## Trang quản trị
 
 Bấm nút bên phải ô tên ở đầu trang. Lần đầu mở ngay trên máy chạy app để đặt mật khẩu chung, ít nhất 6 ký tự.
@@ -53,11 +31,8 @@ Kệ mới cần tem: `python3 scripts/tao_tem.py D 4 3` (tên kệ, số ô, s�
 
 ## Quy tắc tồn kho
 
-- Xác nhận lấy ở một chỗ: giữ hàng cho đơn, đơn khác không lấy trùng, tồn chưa đổi.
-- Lấy đủ thì nút Done hiện ra. Done trừ tồn cả đơn một lần và ghi lịch sử.
-- Huỷ đơn: bỏ giữ hàng, tồn không đổi.
-- Lấy lẻ ở “Tra hàng” không theo đơn thì trừ ngay.
-- Kiểm kê: nhập số đếm được trên kệ, không tính hàng đã lấy ra chờ Done.
+- Lấy hàng ở “Tra hàng”: trừ tồn ngay và ghi lịch sử. Bấm nhầm thì hoàn tác được.
+- Kiểm kê: nhập số đếm được trên kệ.
 
 ## Sửa code
 

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { boVe, coVe, vaoAdmin } from '../data/api';
 import type { Ke, Kho, Layout, TraLoi } from '../data/types';
-import { conLay, dangGiu, dungKhu, pallet } from '../lib/kho';
+import { dungKhu, pallet } from '../lib/kho';
 import { nhomCua, soMa, tenMa } from '../lib/ma';
 import { keDai, kiemLayout, nuaCo, soDo } from '../lib/soDo';
 import { KhoCanh } from '../scene/KhoCanh';
@@ -60,7 +60,6 @@ export function Admin(p: Props) {
   function bamCho(id: string) {
     if (chon && !pallet(kho, id)) return void chuyen(chon, id);
     if (!pallet(kho, id)) return bao('Chỗ này trống. Bấm vào pallet cần chuyển trước.');
-    if (dangGiu(kho, id)) return bao(`Pallet ${id} đang giữ hàng cho đơn, chưa chuyển được.`);
     setChon(id === chon ? null : id);
   }
   async function doiKhu(x: string) {
@@ -103,14 +102,14 @@ export function Admin(p: Props) {
           {muc === 'xep' && <>
             <h2 style={{ marginTop: 0 }}>Xếp pallet</h2>
             {hang && chon ? <>
-              <div className="mon"><div><b>{hang.sku}</b><small>{tenMa(hang.sku, kho.motors[hang.sku])}</small></div><strong>{conLay(kho, chon)}<small>cái</small></strong></div>
+              <div className="mon"><div><b>{hang.sku}</b><small>{tenMa(hang.sku, kho.motors[hang.sku])}</small></div><strong>{hang.qty}<small>cái</small></strong></div>
               <p>Đang ở <b>{chon}</b>. Bấm vào chỗ trống để chuyển tới{kho.khu[nhomCua(hang.sku)] ? ', chỗ viền xanh là đúng khu' : ''}.</p>
               <button id="boChon" onClick={() => setChon(null)}>Bỏ chọn</button>
             </> : <p className="mut">Dùng chuột kéo pallet sang chỗ trống, hoặc bấm vào pallet rồi bấm vào chỗ trống. Đây là cập nhật sổ, nhớ dời hàng thật theo.</p>}
             {lac.length > 0 ? <><h3>Nằm ngoài khu quy định ({lac.length})</h3><ul className="list" id="lac">{lac.slice(0, 60).map((s) => <li key={s.id}><button aria-current={s.id === chon} onClick={() => bamCho(s.id)}><span><b>{s.id}</b><small>{pallet(kho, s.id)!.sku}, khu {tenKhu(kho.khu[nhomCua(pallet(kho, s.id)!.sku)])}</small></span></button></li>)}</ul></>
               : <p className="mut">{Object.keys(kho.khu).length ? 'Mọi pallet đều nằm đúng khu.' : 'Chưa chia khu cho nhóm hàng nào.'}</p>}
             {kho.mau && <details id="wipe"><summary>Xoá dữ liệu mẫu</summary>
-              <p className="mut">Xoá số lượng, vị trí, mức tối thiểu, đơn hàng và lịch sử. Giữ lại danh mục mã, bố trí kệ và khu hàng.</p>
+              <p className="mut">Xoá số lượng, vị trí, mức tối thiểu và lịch sử. Giữ lại danh mục mã, bố trí kệ và khu hàng.</p>
               {hoi === 'xoa' ? <button className="go" id="wipe2" disabled={ban} onClick={async () => { setHoi(''); if (await lenh('admin/xoa-mau', {})) bao('Đã xoá số mẫu. Bắt đầu nhập hàng thật ở tab Nhập.'); }}>Bấm lần nữa để xoá hết</button> : <button id="wipe1" onClick={() => setHoi('xoa')}>Xoá số mẫu</button>}
             </details>}
           </>}
@@ -118,7 +117,7 @@ export function Admin(p: Props) {
       </section>
       {muc === 'ke' ? (
         <div id="mat">
-          {xem3D && !sai.length ? <KhoCanh kho={{ ...kho, layout: nhap }} chon={null} sapToi={[]} hienTrong={false} goc={TONG} tin="" onBam={khong} onGoc={khong} />
+          {xem3D && !sai.length ? <KhoCanh kho={{ ...kho, layout: nhap }} chon={null} hienTrong={false} goc={TONG} tin="" onBam={khong} onGoc={khong} />
             : <main id="stage" aria-label="Mặt bằng kho"><MatBang layout={nhap} chon={chonKe} onChon={setChonKe} onDat={(ma, x, z) => suaKe(ma, (k) => ({ ...k, x, z }))} /></main>}
           <button id="xem3D" disabled={sai.length > 0} aria-pressed={xem3D} onClick={() => setXem3D(!xem3D)}>{xem3D ? 'Xem mặt bằng' : 'Xem 3D'}</button>
         </div>
@@ -164,7 +163,7 @@ function DangNhap({ kho, sanSang, bao, onVao, onThoat }: Props & { onVao: () => 
           <p><button className="go" disabled={ban || !sanSang}>{moi ? 'Đặt mật khẩu và vào' : 'Vào trang quản trị'}</button></p>
         </form>
       </div></section>
-      <KhoCanh kho={kho} chon={null} sapToi={[]} hienTrong={false} goc={TONG} tin="" onBam={khong} onGoc={khong} />
+      <KhoCanh kho={kho} chon={null} hienTrong={false} goc={TONG} tin="" onBam={khong} onGoc={khong} />
     </>
   );
 }

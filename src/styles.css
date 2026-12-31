@@ -29,8 +29,7 @@ h2{font-size:19px;line-height:1.3;margin:6px 0 2px}h3{font-size:16px;margin:22px
 details{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--link)}
 .parts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0;text-align:center}
 .parts div{background:var(--soft);border-radius:8px;padding:8px 2px}.parts b{display:block;font-size:26px;line-height:1.2;color:var(--link)}.parts span{font-size:14px}
-.cart{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:14px}.cart h3{margin:0}.cart li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}.cart li:last-child{border:0}.cart li button{border:0;background:none;width:44px;flex:none;padding:0;min-height:44px;display:block;text-align:center}
-.alt{width:100%;margin-top:8px}.warn{color:var(--hot);font-weight:600}.row{display:flex;gap:8px;align-items:center}.row button{flex:none}
+.warn{color:var(--hot);font-weight:600}.row{display:flex;gap:8px;align-items:center}.row button{flex:none}
 .log{list-style:none;margin:8px 0 0;padding:0}.log li{border-bottom:1px solid var(--line);padding:9px 0;display:flex;gap:10px}.log div{flex:1}.log b,.log small{display:block}.log small{color:var(--mut);font-size:14px}.log strong{white-space:nowrap}
 .bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;margin:4px 0 12px}.bar i{display:block;height:100%;background:var(--blue)}
 #stage{position:relative;overflow:hidden;background:var(--sky)}
@@ -41,30 +40,18 @@ details{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}summary
 #msg{position:absolute;inset:auto 16px 64px;text-align:center}
 #toast button{background:none;border-color:currentColor;flex:none;white-space:nowrap}
 #root{display:contents}
-.tien{height:8px;margin:8px 0 14px}.log li button{flex:none;padding:0 10px;min-height:44px}
 .icon{flex:none;display:block}
 #panel{min-height:0}
 nav{display:flex;flex:none;border-bottom:1px solid var(--line)}
 nav button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:6px 2px;border:0;border-radius:0;background:none;color:var(--mut);font-size:13px;white-space:nowrap}
 nav .hinh{position:relative;padding:3px 14px;border-radius:99px}
 nav [aria-selected=true]{color:var(--link)}nav [aria-selected=true] .hinh{background:var(--soft)}
-nav em,.hang1 em{font-style:normal}
-nav em{position:absolute;left:55%;top:-3px;min-width:20px;padding:0 5px;border-radius:99px;background:var(--hotbg);color:#fff;font-size:13px;font-weight:700;line-height:20px;text-align:center}
+nav em{font-style:normal;position:absolute;left:55%;top:-3px;min-width:20px;padding:0 5px;border-radius:99px;background:var(--hotbg);color:#fff;font-size:13px;font-weight:700;line-height:20px;text-align:center}
 .who{display:flex;align-items:center;gap:6px;margin:0;padding:0 10px;border-radius:8px;background:#ffffff26;color:#fff}
 .who input{width:104px;min-height:44px;padding:0;border:0;background:none;color:#fff}.who input::placeholder{color:#dbe6fb;opacity:1}.who:focus-within{outline:3px solid #fff}.who input:focus{outline:0}
 .dau{display:flex;align-items:center;gap:12px}.dau h2{flex:1;margin:0;overflow-wrap:anywhere}.dau small{display:block;font-size:14px;font-weight:400;color:var(--mut)}
 #back{flex:none;width:44px;padding:0;display:grid;place-items:center}
-.dem{font-size:22px;line-height:1.1;text-align:end}.dem small{font-size:13px}
-.tien{height:8px;margin:12px 0}
-.the{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
-.the button{width:100%;display:block;text-align:start;font-weight:400;padding:12px 14px;border-radius:12px;min-height:72px;transition:background .15s}
-.the button:hover{background:var(--soft)}button:active:not(:disabled){filter:brightness(.93)}
-.the small{display:block;font-size:14px;color:var(--mut)}.the .ghichu{color:var(--ink)}
-.hang1{display:flex;align-items:center;gap:10px}.hang1 b{flex:1;font-size:17px;overflow-wrap:anywhere}
-.hang1 em{flex:none;font-size:13px;font-weight:700;line-height:24px;padding:0 10px;border-radius:99px;background:var(--soft);color:var(--link)}
-.hang1 .thieu{background:var(--hotsoft);color:var(--hot)}.hang1 .du{background:var(--oksoft);color:var(--ok)}
-.the .bar{display:block;height:6px;margin:8px 0 2px}
-.ok{color:var(--ok)}.het{color:var(--mut)}
+.het{color:var(--mut)}
 .canhbao{background:var(--hotsoft);color:var(--hot);font-weight:600;border-radius:10px;padding:10px 12px}
 .bien{display:flex;gap:10px;align-items:stretch;background:var(--hotbg);color:#fff;border-radius:12px;padding:10px 12px;margin:10px 0}
 .phan{flex:1;display:grid;grid-template-columns:repeat(3,auto) 1.5fr;gap:4px 14px}.phan span{display:block;font-size:13px;line-height:1.3}.phan b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.02em}
@@ -74,7 +61,6 @@ nav em{position:absolute;left:55%;top:-3px;min-width:20px;padding:0 5px;border-r
 .mon strong{font-size:34px;line-height:1;text-align:end}.mon strong small{margin-inline-start:5px;font-weight:600;color:inherit}
 .dock{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;margin:12px -16px 0;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line)}
 .dock .go{flex:1;width:auto;display:flex;align-items:center;justify-content:center;gap:8px}.dock button{min-height:52px}
-.rong{display:grid;justify-items:center;text-align:center;gap:4px;padding:32px 16px;color:var(--mut)}.rong b{color:var(--ink);font-size:18px}.rong p{margin:0}.du{padding:18px 16px 6px}.du .icon{color:var(--ok)}
 #toast{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 64px);left:calc(50% + clamp(155px,17vw,210px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 10px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;width:max-content;max-width:min(440px,calc(100vw - 32px));box-shadow:0 6px 20px #0004}
 #nguoi{display:flex;gap:8px}#qt{width:44px;padding:0;display:grid;place-items:center;background:#ffffff26;border:0;color:#fff}#qt[aria-pressed=true]{background:#fff;color:#12408f}
 #mat{position:relative;display:grid}#mat #cams{display:none}#xem3D{position:absolute;right:12px;bottom:12px}
