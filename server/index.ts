@@ -32,7 +32,7 @@ kho.theoDoi((k) => { const s = `data: ${JSON.stringify(k)}\n\n`; for (const r of
 setInterval(() => { for (const r of khach) r.write(': \n\n'); }, 25_000).unref();
 
 const LENH: Record<string, (b: any) => TraLoi> = {
-  lay: kho.lay, nhap: kho.nhap, chuyen: kho.chuyen, 'kiem-ke': kho.kiemKe, 'hoan-tac': kho.hoanTac, ma: kho.luuMa, don: kho.taoDon
+  lay: kho.lay, nhap: kho.nhap, chuyen: kho.chuyen, 'kiem-ke': kho.kiemKe, 'hoan-tac': kho.hoanTac, ma: kho.luuMa
 };
 /* Lệnh quản trị: cần vé nhận được sau khi nhập đúng mật khẩu. Vé hết hạn sau 12 giờ hoặc khi tắt app. */
 const LENH_ADMIN: Record<string, (b: any) => TraLoi> = { layout: kho.datLayout, khu: kho.datKhu, 'xoa-mau': kho.xoaMau };
@@ -57,7 +57,6 @@ function admin(q: IncomingMessage, viec: string, b: any) {
   if ((ve.get(String(q.headers['x-admin'])) ?? 0) < Date.now()) throw new Loi('Phiên quản trị đã hết. Nhập lại mật khẩu.', 401);
   return LENH_ADMIN[viec](b);
 }
-const LENH_DON: Record<string, (ma: string, b: any) => TraLoi> = { lay: kho.layChoDon, 'tra-lai': kho.traLai, done: kho.done, huy: kho.huy };
 const KIEU: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 function tra(r: ServerResponse, ma: number, b: unknown) {
@@ -82,19 +81,13 @@ function csv(r: ServerResponse, ten: string, dong: unknown[][]) {
 }
 
 async function xuLy(q: IncomingMessage, r: ServerResponse) {
-  // Tách trước rồi mới giải mã, vì mã đơn có thể chứa dấu gạch chéo như DH/001.
   const phan = new URL(q.url ?? '/', 'http://x').pathname.split('/').map(decodeURIComponent);
   const [, api, a, b, c] = phan, duong = phan.join('/');
   if (api === 'api') {
     if (q.method === 'POST') {
       const than = await docThan(q);
-      if (a === 'don' && b && Object.hasOwn(LENH_DON, c ?? '')) return tra(r, 200, LENH_DON[c](b, than));
       if (a === 'admin' && b && !c) { const kq = admin(q, b, than); if (kq) return tra(r, 200, kq); }
-      if (!b && Object.hasOwn(LENH, a ?? '')) {
-        const kq = LENH[a](than);
-        // Phần mềm ngoài chỉ cần biết mã đơn, không cần cả kho.
-        return tra(r, 200, a === 'don' && !q.headers['x-app-kho'] ? { ok: true, ma: kq.ma } : kq);
-      }
+      if (!b && Object.hasOwn(LENH, a ?? '')) return tra(r, 200, LENH[a](than));
     }
     if (q.method === 'GET' && a === 'su-kien') {
       r.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
@@ -102,10 +95,6 @@ async function xuLy(q: IncomingMessage, r: ServerResponse) {
       khach.add(r);
       q.on('close', () => khach.delete(r));
       return;
-    }
-    if (q.method === 'GET' && a === 'don' && b) {
-      const d = kho.doc().don.find((x) => x.ma === b);
-      return d ? tra(r, 200, d) : tra(r, 404, { loi: `Không có đơn ${b}.` });
     }
     if (q.method === 'GET' && a === 'xuat' && b === 'ton') {
       const k = kho.doc();

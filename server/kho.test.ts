@@ -10,63 +10,16 @@ const dau = (): BanDau => ({
 });
 const mo = () => moKho(':memory:', dau());
 
-test('lấy cho đơn thì giữ hàng, Done mới trừ tồn', () => {
+test('lấy hàng, hoàn tác một lần, nhập, kiểm kê', () => {
   const k = mo();
-  k.taoDon({ ma: 'D1', hang: [{ sku: 'x', sl: 4 }, { sku: 'Y', sl: 1 }] });
-  k.layChoDon('D1', { loc: 'A-01-1T', n: 4 });
-  assert.equal(k.doc().pallets['A-01-1T'].qty, 5);
-  assert.throws(() => k.done('D1', {}), /chưa lấy đủ: Y/);
-  k.layChoDon('D1', { loc: 'C-01-1T', n: 1 });
-  const s = k.done('D1', { by: 'Hùng' }).kho;
-  assert.equal(s.pallets['A-01-1T'].qty, 1);
-  assert.equal(s.pallets['C-01-1T'].qty, 3);
-  assert.equal(s.don[0].trangThai, 'xong');
-  assert.deepEqual(s.log.map((e) => [e.k, e.don, e.by]), [['Xuất đơn', 'D1', 'Hùng'], ['Xuất đơn', 'D1', 'Hùng']]);
-  assert.throws(() => k.done('D1', {}), /đã xong/);
-});
-test('hai đơn không giữ trùng một cái', () => {
-  const k = mo();
-  for (const ma of ['D1', 'D2']) k.taoDon({ ma, hang: [{ sku: 'X', sl: 4 }] });
-  k.layChoDon('D1', { loc: 'A-01-1T', n: 4 });
-  assert.throws(() => k.layChoDon('D2', { loc: 'A-01-1T', n: 2 }), /chỉ còn 1 cái/);
-  assert.throws(() => k.lay({ loc: 'A-01-1T', n: 2 }), /chỉ lấy được 1 cái, 4 cái đang giữ/);
-  assert.throws(() => k.chuyen({ loc: 'A-01-1T', to: 'A-02-1T' }), /đang giữ/);
-  k.huy('D1', {});
-  k.layChoDon('D2', { loc: 'A-01-1T', n: 4 });
-});
-test('không lấy quá số đơn cần, trả lại thì lấy lại được', () => {
-  const k = mo();
-  k.taoDon({ ma: 'D1', hang: [{ sku: 'X', sl: 2 }] });
-  assert.throws(() => k.layChoDon('D1', { loc: 'A-01-1T', n: 3 }), /chỉ còn cần 2/);
-  assert.throws(() => k.layChoDon('D1', { loc: 'C-01-1T', n: 1 }), /chỉ còn cần 0/);
-  k.layChoDon('D1', { loc: 'A-01-1T', n: 2 });
-  k.traLai('D1', { loc: 'A-01-1T' });
-  k.layChoDon('D1', { loc: 'B-01-1T', n: 2 });
-  assert.equal(k.done('D1', {}).kho.pallets['B-01-1T'], undefined);
-});
-test('gửi lại cùng đơn không tạo trùng, khác nội dung thì báo lỗi', () => {
-  const k = mo(), d = { ma: 'D1', hang: [{ sku: 'X', sl: 1 }, { sku: 'X', sl: 1 }] };
-  k.taoDon(d); k.taoDon(d);
-  assert.equal(k.doc().don.length, 1);
-  assert.deepEqual(k.doc().don[0].hang, [{ sku: 'X', n: 2 }].map((x) => Object.assign(Object.create(null), x)));
-  assert.throws(() => k.taoDon({ ma: 'D1', hang: [{ sku: 'X', sl: 9 }] }), /khác danh sách/);
-  assert.throws(() => k.taoDon({ hang: [{ sku: 'X', sl: 0 }] }), /số nguyên/);
-  assert.throws(() => k.taoDon({ hang: [] }), /danh sách/);
-  assert.equal(k.taoDon({ hang: [{ sku: 'LA', sl: 1 }] }).ma, 'PL-0001');
-  assert.equal(k.taoDon({ hang: [{ sku: 'X', sl: 1 }] }).ma, 'PL-0002');
-});
-test('lấy lẻ, hoàn tác một lần, nhập, kiểm kê', () => {
-  const k = mo();
+  assert.throws(() => k.lay({ loc: 'B-01-1T', n: 3 }), /chỉ còn 2 cái/);
   const id = k.lay({ loc: 'B-01-1T', n: 2 }).logId;
   assert.equal(k.doc().pallets['B-01-1T'], undefined);
   assert.deepEqual({ ...k.hoanTac({ id }).kho.pallets['B-01-1T'] }, { sku: 'X', qty: 2, in: '2026-02-01' });
   assert.throws(() => k.hoanTac({ id }), /không hoàn tác/);
   assert.throws(() => k.nhap({ loc: 'A-01-1T', sku: 'X', n: 1 }), /vừa có hàng/);
   assert.throws(() => k.nhap({ loc: 'Z-01-1T', sku: 'X', n: 1 }), /Không có vị trí/);
-  k.taoDon({ ma: 'D1', hang: [{ sku: 'X', sl: 2 }] });
-  k.layChoDon('D1', { loc: 'A-01-1T', n: 2 });
-  // Sổ 5, giữ 2, người đếm thấy 3 trên kệ: khớp.
-  assert.equal(k.kiemKe({ loc: 'A-01-1T', n: 3 }).kho.pallets['A-01-1T'].qty, 5);
+  assert.equal(k.kiemKe({ loc: 'A-01-1T', n: 3 }).kho.pallets['A-01-1T'].qty, 3);
 });
 test('xoá số mẫu giữ danh mục, không xoá được số thật', () => {
   const k = mo(), s = k.xoaMau().kho;

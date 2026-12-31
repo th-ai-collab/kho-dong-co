@@ -3,7 +3,7 @@ import { LAYOUT_DAU } from '../config';
 import { goi, theoDoi } from './api';
 import type { Kho } from './types';
 
-const TRONG: Kho = { phienBan: 0, pallets: {}, motors: {}, don: [], log: [], mau: false, layout: LAYOUT_DAU, khu: {}, coMatKhau: false };
+const TRONG: Kho = { phienBan: 0, pallets: {}, motors: {}, log: [], mau: false, layout: LAYOUT_DAU, khu: {}, coMatKhau: false };
 
 export function useKho() {
   const [kho, setKho] = useState<Kho>(TRONG);

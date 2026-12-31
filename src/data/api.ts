@@ -14,7 +14,7 @@ export async function goi(lenh: string, than: object): Promise<TraLoi> {
   let r: Response;
   const ve = coVe();
   try {
-    r = await fetch('/api/' + lenh, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-App-Kho': '1', ...(ve && { 'X-Admin': ve }) }, body: JSON.stringify(than) });
+    r = await fetch('/api/' + lenh, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(ve && { 'X-Admin': ve }) }, body: JSON.stringify(than) });
   } catch { throw new Error('Không kết nối được máy chủ kho. Kiểm tra máy đang chạy app.'); }
   const b = await r.json().catch(() => null);
   if (r.status === 401) boVe();

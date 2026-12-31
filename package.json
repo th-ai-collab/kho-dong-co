@@ -9,7 +9,6 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "node --test server/kho.test.ts",
-    "don-thu": "node scripts/gui_don_thu.ts",
     "xoa-mat-khau": "node --disable-warning=ExperimentalWarning scripts/xoa_mat_khau.ts"
   },
   "dependencies": {

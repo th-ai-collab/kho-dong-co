@@ -10,11 +10,11 @@ import { useMau } from './mau';
 
 /** tong: nhìn toàn kho; cho: bay tới chỗ đang chọn; giu: giữ nguyên góc. */
 export type GocNhin = { kieu: 'tong' | 'cho' | 'giu'; lan: number };
-type Props = { kho: Kho; chon: string | null; sapToi: string[]; hienTrong: boolean; goc: GocNhin; tin: string; onBam: (ids: string[]) => void; onGoc: (k: GocNhin['kieu']) => void };
+type Props = { kho: Kho; chon: string | null; hienTrong: boolean; goc: GocNhin; tin: string; onBam: (ids: string[]) => void; onGoc: (k: GocNhin['kieu']) => void };
 
 const coWebGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 
-export function KhoCanh({ kho, chon, sapToi, hienTrong, goc, tin, onBam, onGoc }: Props) {
+export function KhoCanh({ kho, chon, hienTrong, goc, tin, onBam, onGoc }: Props) {
   const mau = useMau();
   const nhan = useRef<HTMLDivElement>(null);
   const duoc3D = useMemo(coWebGL, []);
@@ -32,7 +32,7 @@ export function KhoCanh({ kho, chon, sapToi, hienTrong, goc, tin, onBam, onGoc }
             </directionalLight>
             <NhaKho layout={kho.layout} mau={mau} />
             <KhungKe layout={kho.layout} mau={mau} />
-            <HangHoa kho={kho} chon={chon} sapToi={sapToi} hienTrong={hienTrong} mau={mau} onBam={onBam} />
+            <HangHoa kho={kho} chon={chon} hienTrong={hienTrong} mau={mau} onBam={onBam} />
             {slot && <DuongDi layout={kho.layout} slot={slot} mau={mau.hot} />}
             <MayQuay slot={slot} goc={goc} nhan={nhan} />
           </Canvas>

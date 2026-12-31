@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import * as T from 'three';
 import type { Kho } from '../data/types';
-import { conLay, pallet } from '../lib/kho';
+import { pallet } from '../lib/kho';
 import { docMa } from '../lib/ma';
 import { soDo, xoay, type Slot } from '../lib/soDo';
 import { hinhMotor, hinhPallet, hop } from './hinh';
@@ -36,9 +36,9 @@ function LopVat({ hinh, toiDa, dat, phuThuoc, children, bong }: Lop) {
   return <instancedMesh ref={ref} args={[hinh, undefined, toiDa]} castShadow={bong} receiveShadow={bong} frustumCulled={false}>{children}</instancedMesh>;
 }
 
-type Props = { kho: Kho; chon: string | null; sapToi: string[]; hienTrong: boolean; mau: Mau; onBam: (ids: string[]) => void };
+type Props = { kho: Kho; chon: string | null; hienTrong: boolean; mau: Mau; onBam: (ids: string[]) => void };
 
-export function HangHoa({ kho, chon, sapToi, hienTrong, mau, onBam }: Props) {
+export function HangHoa({ kho, chon, hienTrong, mau, onBam }: Props) {
   const gPal = useMemo(hinhPallet, []);
   const gTrong = useMemo(() => hop(1.1, 0.9, 1), []);
   const gMot = useMemo(() => ({ GH: hinhMotor(mau.motor, 'GH'), GV: hinhMotor(mau.motor, 'GV') }), [mau.motor]);
@@ -50,15 +50,15 @@ export function HangHoa({ kho, chon, sapToi, hienTrong, mau, onBam }: Props) {
     return n;
   };
   const datMotor = (dong: 'GH' | 'GV') => (o: T.InstancedMesh) => {
-    const nong = new T.Color(mau.hot).multiplyScalar(2.2), am = new T.Color(mau.hot).multiplyScalar(1.6), toi = new Set(sapToi);
+    const nong = new T.Color(mau.hot).multiplyScalar(2.2);
     let n = 0;
     for (const s of slots) {
       const h = pallet(kho, s.id);
       if (!h || (docMa(h.sku).dong || 'GH') !== dong) continue;
       const [r, cho] = xep(docMa(h.sku).truc);
-      for (const [x, z] of cho.slice(0, conLay(kho, s.id))) {
+      for (const [x, z] of cho.slice(0, h.qty)) {
         o.setMatrixAt(n, dat(s, r, x, 0.155, z));
-        o.setColorAt(n++, s.id === chon ? nong : toi.has(s.id) ? am : TRANG);
+        o.setColorAt(n++, s.id === chon ? nong : TRANG);
       }
     }
     return n;
@@ -66,7 +66,7 @@ export function HangHoa({ kho, chon, sapToi, hienTrong, mau, onBam }: Props) {
   return (
     <>
       <LopVat hinh={gPal} toiDa={slots.length} dat={datHop(true, 0)} phuThuoc={[pallets, layout]} bong><meshLambertMaterial vertexColors /></LopVat>
-      {(['GH', 'GV'] as const).map((d) => <LopVat key={d} hinh={gMot[d]} toiDa={slots.length * 4} dat={datMotor(d)} phuThuoc={[kho, layout, chon, sapToi.join(), mau]} bong><meshLambertMaterial vertexColors /></LopVat>)}
+      {(['GH', 'GV'] as const).map((d) => <LopVat key={d} hinh={gMot[d]} toiDa={slots.length * 4} dat={datMotor(d)} phuThuoc={[kho, layout, chon, mau]} bong><meshLambertMaterial vertexColors /></LopVat>)}
       {hienTrong && <LopVat hinh={gTrong} toiDa={slots.length} dat={datHop(false, 0.5)} phuThuoc={[pallets, layout]}><meshBasicMaterial color={mau.post} transparent opacity={0.4} depthWrite={false} /></LopVat>}
       <VungBam key={slots.length} slots={slots} onBam={onBam} />
     </>
