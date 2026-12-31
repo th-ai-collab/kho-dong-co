@@ -1,0 +1,33 @@
+{
+  "name": "kho-dong-co",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.ts",
+    "start:lan": "node --disable-warning=ExperimentalWarning server/index.ts --lan",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test server/kho.test.ts",
+    "don-thu": "node scripts/gui_don_thu.ts",
+    "xoa-mat-khau": "node --disable-warning=ExperimentalWarning scripts/xoa_mat_khau.ts"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^9.8.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

@@ -1,0 +1,139 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { extname, join, resolve, sep } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { soDo } from '../src/lib/soDo.ts';
+import { tenMa } from '../src/lib/ma.ts';
+import { homNay, luc } from '../src/lib/ngay.ts';
+import type { TraLoi } from '../src/data/types.ts';
+import { Loi, moKho } from './kho.ts';
+
+const GOC = resolve(import.meta.dirname, '..'), DIST = join(GOC, 'dist');
+const DATA = resolve(process.env.KHO_DATA ?? join(GOC, 'data')), SAO = join(DATA, 'sao-luu');
+const CONG = Number(process.env.PORT ?? 4000), LAN = process.argv.includes('--lan');
+mkdirSync(SAO, { recursive: true });
+const kho = moKho(join(DATA, 'kho.db'), JSON.parse(readFileSync(join(GOC, 'mau/kho_ban_dau.json'), 'utf8')));
+
+/** Mỗi ngày một bản sao lưu, giữ 30 bản mới nhất. */
+function saoLuu() {
+  const f = join(SAO, `kho-${homNay()}.db`);
+  try {
+    if (!existsSync(f)) kho.saoLuu(f);
+    for (const cu of readdirSync(SAO).filter((x) => x.endsWith('.db')).sort().slice(0, -30)) rmSync(join(SAO, cu));
+  } catch (e) { console.error('Chưa sao lưu được:', e); }
+}
+saoLuu();
+setInterval(saoLuu, 3600_000).unref();
+
+/* Đẩy dữ liệu mới tới mọi máy đang mở app. */
+const khach = new Set<ServerResponse>();
+kho.theoDoi((k) => { const s = `data: ${JSON.stringify(k)}\n\n`; for (const r of khach) r.write(s); });
+setInterval(() => { for (const r of khach) r.write(': \n\n'); }, 25_000).unref();
+
+const LENH: Record<string, (b: any) => TraLoi> = {
+  lay: kho.lay, nhap: kho.nhap, chuyen: kho.chuyen, 'kiem-ke': kho.kiemKe, 'hoan-tac': kho.hoanTac, ma: kho.luuMa, don: kho.taoDon
+};
+/* Lệnh quản trị: cần vé nhận được sau khi nhập đúng mật khẩu. Vé hết hạn sau 12 giờ hoặc khi tắt app. */
+const LENH_ADMIN: Record<string, (b: any) => TraLoi> = { layout: kho.datLayout, khu: kho.datKhu, 'xoa-mau': kho.xoaMau };
+const ve = new Map<string, number>();
+let sai = 0, khoaDen = 0;
+function phatVe() { const v = randomBytes(24).toString('hex'); ve.set(v, Date.now() + 12 * 3600_000); return { ve: v }; }
+function admin(q: IncomingMessage, viec: string, b: any) {
+  if (viec === 'dat-mat-khau') {
+    // Lần đầu chỉ đặt được ngay trên máy chạy app, để người khác trong mạng không giành trước.
+    if (kho.doc().coMatKhau) throw new Loi('Trang quản trị đã có mật khẩu.');
+    if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(q.socket.remoteAddress ?? '')) throw new Loi('Đặt mật khẩu lần đầu ngay trên máy đang chạy app.', 403);
+    kho.datMatKhau(b.mk);
+    return phatVe();
+  }
+  if (viec === 'vao') {
+    if (Date.now() < khoaDen) throw new Loi('Nhập sai nhiều lần. Chờ một phút rồi thử lại.', 429);
+    if (!kho.dungMatKhau(b.mk)) { if (++sai >= 5) { sai = 0; khoaDen = Date.now() + 60_000; } throw new Loi('Sai mật khẩu.', 403); }
+    sai = 0;
+    return phatVe();
+  }
+  if (!Object.hasOwn(LENH_ADMIN, viec)) return null;
+  if ((ve.get(String(q.headers['x-admin'])) ?? 0) < Date.now()) throw new Loi('Phiên quản trị đã hết. Nhập lại mật khẩu.', 401);
+  return LENH_ADMIN[viec](b);
+}
+const LENH_DON: Record<string, (ma: string, b: any) => TraLoi> = { lay: kho.layChoDon, 'tra-lai': kho.traLai, done: kho.done, huy: kho.huy };
+const KIEU: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+
+function tra(r: ServerResponse, ma: number, b: unknown) {
+  r.writeHead(ma, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(b));
+}
+async function docThan(q: IncomingMessage) {
+  // Bắt buộc JSON: trang web lạ mở trên cùng máy không gửi được lệnh vào kho.
+  if (!q.headers['content-type']?.startsWith('application/json')) throw new Loi('Gửi dữ liệu dạng application/json.', 415);
+  const phan: Buffer[] = [];
+  let dai = 0;
+  for await (const c of q) { dai += c.length; if (dai > 1_000_000) throw new Loi('Dữ liệu quá lớn.', 413); phan.push(c); }
+  let b: unknown;
+  try { b = JSON.parse(Buffer.concat(phan).toString('utf8') || '{}'); } catch { throw new Loi('JSON không hợp lệ.', 400); }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Loi('Nội dung phải là một đối tượng JSON.', 400);
+  return b;
+}
+function csv(r: ServerResponse, ten: string, dong: unknown[][]) {
+  // Thêm nháy trước = + @ để Excel không hiểu nhầm là công thức; BOM để đọc đúng tiếng Việt.
+  const o = (c: unknown) => '"' + String(c ?? '').replace(/^[=+@]/, "'$&").replace(/"/g, '""') + '"';
+  r.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${ten} ${homNay()}.csv"` })
+    .end('\ufeff' + dong.map((d) => d.map(o).join(',')).join('\r\n'));
+}
+
+async function xuLy(q: IncomingMessage, r: ServerResponse) {
+  // Tách trước rồi mới giải mã, vì mã đơn có thể chứa dấu gạch chéo như DH/001.
+  const phan = new URL(q.url ?? '/', 'http://x').pathname.split('/').map(decodeURIComponent);
+  const [, api, a, b, c] = phan, duong = phan.join('/');
+  if (api === 'api') {
+    if (q.method === 'POST') {
+      const than = await docThan(q);
+      if (a === 'don' && b && Object.hasOwn(LENH_DON, c ?? '')) return tra(r, 200, LENH_DON[c](b, than));
+      if (a === 'admin' && b && !c) { const kq = admin(q, b, than); if (kq) return tra(r, 200, kq); }
+      if (!b && Object.hasOwn(LENH, a ?? '')) {
+        const kq = LENH[a](than);
+        // Phần mềm ngoài chỉ cần biết mã đơn, không cần cả kho.
+        return tra(r, 200, a === 'don' && !q.headers['x-app-kho'] ? { ok: true, ma: kq.ma } : kq);
+      }
+    }
+    if (q.method === 'GET' && a === 'su-kien') {
+      r.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      r.write(`retry: 2000\ndata: ${JSON.stringify(kho.doc())}\n\n`);
+      khach.add(r);
+      q.on('close', () => khach.delete(r));
+      return;
+    }
+    if (q.method === 'GET' && a === 'don' && b) {
+      const d = kho.doc().don.find((x) => x.ma === b);
+      return d ? tra(r, 200, d) : tra(r, 404, { loi: `Không có đơn ${b}.` });
+    }
+    if (q.method === 'GET' && a === 'xuat' && b === 'ton') {
+      const k = kho.doc();
+      return csv(r, 'Ton kho', [['Vị trí', 'Mã', 'Mô tả', 'Số lượng', 'Ngày nhập'], ...soDo(k.layout).slots.flatMap((s) => { const h = k.pallets[s.id]; return h ? [[s.id, h.sku, tenMa(h.sku, k.motors[h.sku]), h.qty, h.in]] : []; })]);
+    }
+    if (q.method === 'GET' && a === 'xuat' && b === 'lich-su')
+      return csv(r, 'Lich su kho', [['Thời gian', 'Loại', 'Mã', 'Thay đổi', 'Vị trí', 'Chuyển đến', 'Còn lại', 'Đơn', 'Người làm'], ...kho.docLog(1_000_000).map((e) => [luc(e.t), e.k, e.sku, e.n, e.loc, e.to, e.left, e.don, e.by])]);
+    return tra(r, 404, { loi: 'Không có đường dẫn này.' });
+  }
+  const f = resolve(DIST, '.' + (duong === '/' ? '/index.html' : duong));
+  if (!f.startsWith(DIST + sep) || !existsSync(f) || !statSync(f).isFile()) return tra(r, 404, { loi: 'Không tìm thấy.' });
+  r.writeHead(200, { 'Content-Type': KIEU[extname(f)] ?? 'application/octet-stream', 'Cache-Control': f.includes('assets') ? 'max-age=31536000, immutable' : 'no-cache' }).end(readFileSync(f));
+}
+
+const may = createServer((q, r) => {
+  xuLy(q, r).catch((e) => {
+    if (e instanceof URIError) e = new Loi('Đường dẫn không hợp lệ.', 400);
+    if (!(e instanceof Loi)) console.error(e);
+    if (!r.headersSent) tra(r, e instanceof Loi ? e.ma : 500, { loi: e instanceof Loi ? e.message : 'Máy chủ kho gặp lỗi, thử lại nhé.' });
+    else r.end();
+  });
+});
+may.on('error', (e: NodeJS.ErrnoException) => {
+  console.error(e.code === 'EADDRINUSE' ? `Cổng ${CONG} đang bận. App kho có thể đã mở sẵn: http://localhost:${CONG}` : e);
+  process.exit(1);
+});
+may.listen(CONG, LAN ? '0.0.0.0' : '127.0.0.1', () => {
+  console.log(`\nKho động cơ đang chạy: http://localhost:${CONG}`);
+  if (LAN) for (const i of Object.values(networkInterfaces()).flat()) if (i?.family === 'IPv4' && !i.internal) console.log(`Máy khác cùng mạng mở:  http://${i.address}:${CONG}`);
+  console.log(`Dữ liệu: ${join(DATA, 'kho.db')}\nĐóng cửa sổ này là tắt app.\n`);
+});
