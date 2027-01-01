@@ -2,13 +2,14 @@ import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Motor, NhanV, TraLoi } from './data/types';
 import { useKho } from './data/useKho';
-import { choTrong, hangO, pallet, sapHet, viTriCua } from './lib/kho';
+import { choCungLoai, choTrong, hangO, pallet, sapHet, viTriCua } from './lib/kho';
 import { soDo } from './lib/soDo';
 import { useLuuMay } from './lib/useLuuMay';
 import { Admin } from './components/Admin';
 import { ChiTiet } from './components/ChiTiet';
 import { Icon } from './components/Icon';
 import { LichSu } from './components/LichSu';
+import { maCua } from './components/GhiTiSo';
 import { NhapHang } from './components/NhapHang';
 import { TimHang } from './components/TimHang';
 import { Toast, type Tin } from './components/Toast';
@@ -30,14 +31,21 @@ export function App() {
   const [ten, setTen] = useLuuMay('kho_who');
   const [ban, setBan] = useState(false);
   const [quanTri, setQuanTri] = useState(false);
+  // Loại hàng đang nhập, để mô hình 3D biết chỗ nào cất được.
+  const [nhanNhap, setNhanNhap] = useState('');
+  const [vNhap, setVNhap] = useState<NhanV | null>(null);
+  const [chonKe, setChonKe] = useState(false);
   const lan = useRef(0);
 
   const nhin = (kieu: GocNhin['kieu']) => setGoc({ kieu, lan: ++lan.current });
   const bao = useCallback((chu: string, hoanTac?: () => void) => setToast({ chu, hoanTac }), []);
 
-  const trong = tab === 'nhap' || (tab === 'tra' && sku) ? choTrong(kho, tab === 'tra' ? sku! : undefined) : [];
-  // Chỗ đang tô vàng: chỗ sẽ cất hàng, hoặc chỗ người dùng chọn.
-  const viTri = tab === 'nhap' ? (chon ?? trong[0]?.id ?? null) : chon;
+  const trong = tab === 'nhap' || (tab === 'tra' && sku) ? choTrong(kho, tab === 'tra' ? sku! : maCua(kho, nhanNhap)[0]) : [];
+  const cung = tab === 'nhap' && nhanNhap ? choCungLoai(kho, nhanNhap, vNhap) : [];
+  /** Các chỗ cất được, tô xanh trong mô hình 3D. */
+  const catDuoc = tab === 'nhap' ? new Set([...trong, ...cung].map((s) => s.id)) : null;
+  // Chỗ đang tô vàng: chỗ người dùng chọn. Khi nhập mà chưa chọn hoặc chỗ đó không cất được thì app gợi ý.
+  const viTri = catDuoc && !(chon && (!nhanNhap || catDuoc.has(chon))) ? (trong[0]?.id ?? null) : chon;
 
   const denCho = (id: string | null) => { setChon(id); nhin(id ? 'cho' : 'tong'); };
   const chonMa = (s: string) => { setTab('tra'); setSku(s); denCho(viTriCua(docMoi(), s)[0]?.id ?? null); };
@@ -45,7 +53,10 @@ export function App() {
   const maO = (id: string) => { const h = pallet(docMoi(), id)?.hang; return h?.length === 1 ? h[0].sku : null; };
   const chonCho = (id: string) => { setSku(maO(id)); denCho(id); };
   const boChon = () => { setSku(null); denCho(null); };
-  const doiTab = (t: Tab) => { setTab(t); boChon(); if (t === 'nhap') nhin('cho'); };
+  const moNhap = () => { setNhanNhap(''); setVNhap(null); setTab('nhap'); };
+  const doiTab = (t: Tab) => { setChonKe(false); boChon(); if (t === 'nhap') { moNhap(); nhin('cho'); } else setTab(t); };
+  /** Mở mô hình để bấm chọn chỗ cất. */
+  const moChonKe = () => { setChonKe(true); nhin('ke'); };
   /** Gửi lệnh tới máy chủ. Lỗi thì báo và trả về null. */
   async function lam(lenh: string, than: object): Promise<TraLoi | null> {
     setBan(true);
@@ -87,9 +98,17 @@ export function App() {
   /** Bấm trong mô hình 3D: chọn chỗ nhưng giữ nguyên góc nhìn. */
   function bamCanh(ids: string[]) {
     const coHang = (id: string) => !!pallet(kho, id);
-    const id = tab === 'nhap' ? ids.find((i) => !coHang(i)) : (ids.find(coHang) ?? ids[0]);
-    if (!id) return;
-    if (tab !== 'nhap') { setTab('tra'); setSku(sku && hangO(kho, id, sku) ? sku : maO(id)); }
+    if (catDuoc) {
+      const id = ids[0];
+      if (!catDuoc.has(id)) return bao(`${id} đang có hàng khác. Bấm chỗ màu xanh.`);
+      setChon(id);
+      setToast((t) => (t?.hoanTac ? t : null)); // bỏ lời nhắc bấm nhầm trước đó
+      nhin(chonKe ? 'cho' : 'giu');
+      return setChonKe(false);
+    }
+    const id = ids.find(coHang) ?? ids[0];
+    setTab('tra');
+    setSku(sku && hangO(kho, id, sku) ? sku : maO(id));
     setChon(id);
     nhin('giu');
   }
@@ -113,14 +132,14 @@ export function App() {
         <div className="view" key={tab + (tab === 'tra' && (sku || chon) ? 'ct' : '')}>
           {tab === 'tra' && (sku || chon
             ? <ChiTiet kho={kho} sku={sku} chon={chon} trong={trong} onQuayLai={boChon} onXemCho={denCho} onChonMa={setSku} onLay={lay}
-                onNhapVao={() => setTab('nhap')} onChuyen={chuyen} onKiemKe={kiemKe} onLuuMa={luuMa} bao={bao} />
+                onNhapVao={moNhap} onChuyen={chuyen} onKiemKe={kiemKe} onLuuMa={luuMa} bao={bao} />
             : <TimHang kho={kho} sanSang={sanSang} tim={tim} setTim={setTim} dong={dong} setDong={setDong} onMa={chonMa} onCho={chonCho} />)}
-          {tab === 'nhap' && <NhapHang kho={kho} chon={viTri} onChon={denCho} onNhap={nhap} onLuuMa={luuMa} bao={bao} />}
+          {tab === 'nhap' && <NhapHang kho={kho} loc={viTri} trong={trong} cung={cung} nhan={nhanNhap} onNhan={setNhanNhap} v={vNhap} onV={setVNhap} onChon={denCho} onChonKe={moChonKe} onNhap={nhap} onLuuMa={luuMa} bao={bao} />}
           {tab === 'ton' && <TonKho kho={kho} sapHet={thieu} onMa={chonMa} />}
           {tab === 'log' && <LichSu log={kho.log} />}
         </div>
       </section>
-      <KhoCanh kho={kho} chon={viTri} hienTrong={tab === 'nhap'} goc={goc} tin={tin} onBam={bamCanh} onGoc={nhin} />
+      <KhoCanh kho={kho} chon={viTri} catDuoc={catDuoc} dangChon={chonKe} onHuy={() => setChonKe(false)} goc={goc} tin={tin} onBam={bamCanh} onGoc={nhin} />
       </>}
       <Toast tin={toast} dong={() => setToast(null)} />
     </>

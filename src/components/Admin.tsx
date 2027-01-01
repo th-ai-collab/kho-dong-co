@@ -123,7 +123,7 @@ export function Admin(p: Props) {
       </section>
       {muc === 'ke' ? (
         <div id="mat">
-          {xem3D && !sai.length ? <KhoCanh kho={{ ...kho, layout: nhap }} chon={null} hienTrong={false} goc={TONG} tin="" onBam={khong} onGoc={khong} />
+          {xem3D && !sai.length ? <KhoCanh kho={{ ...kho, layout: nhap }} chon={null} goc={TONG} tin="" onBam={khong} onGoc={khong} />
             : <main id="stage" aria-label="Mặt bằng kho"><MatBang layout={nhap} chon={chonKe} onChon={setChonKe} onDat={(ma, x, z) => suaKe(ma, (k) => ({ ...k, x, z }))} /></main>}
           <button id="xem3D" disabled={sai.length > 0} aria-pressed={xem3D} onClick={() => setXem3D(!xem3D)}>{xem3D ? 'Xem mặt bằng' : 'Xem 3D'}</button>
         </div>
@@ -169,7 +169,7 @@ function DangNhap({ kho, sanSang, bao, onVao, onThoat }: Props & { onVao: () => 
           <p><button className="go" disabled={ban || !sanSang}>{moi ? 'Đặt mật khẩu và vào' : 'Vào trang quản trị'}</button></p>
         </form>
       </div></section>
-      <KhoCanh kho={kho} chon={null} hienTrong={false} goc={TONG} tin="" onBam={khong} onGoc={khong} />
+      <KhoCanh kho={kho} chon={null} goc={TONG} tin="" onBam={khong} onGoc={khong} />
     </>
   );
 }

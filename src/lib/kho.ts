@@ -1,6 +1,6 @@
 import { khuCua, soDo, type Slot } from './soDo';
-import type { Hang, Kho, Pallet } from '../data/types';
-import { docMa, nhomCua, soMa } from './ma';
+import type { Hang, Kho, NhanV, Pallet } from '../data/types';
+import { docMa, nhomCua, soMa, tachMa } from './ma';
 
 export const pallet = (k: Kho, id?: string | null): Pallet | null => (id && k.pallets[id]) || null;
 
@@ -20,6 +20,9 @@ export const palletDungKhu = (k: Kho, p: Pallet, s: { ke: string; tang: number }
 /** Chỗ trống, đúng khu của mã xếp trước, rồi tới gần lối vào. */
 export const choTrong = (k: Kho, sku?: string) =>
   soDo(k.layout).slots.filter((s) => !pallet(k, s.id)).sort((a, b) => (sku ? +dungKhu(k, sku, b) - +dungKhu(k, sku, a) : 0) || a.met - b.met || a.tang - b.tang);
+/** Pallet đang chứa cùng loại (GV32 - 1,5) và cùng nhãn V, nên xếp thêm vào được. v là null thì nhãn nào cũng được. */
+export const choCungLoai = (k: Kho, nhan: string, v: NhanV | null) =>
+  soDo(k.layout).slots.filter((s) => { const p = pallet(k, s.id); return !!p && (v === null || p.v === v) && p.hang.some((h) => tachMa(h.sku).nhan === nhan); });
 export const sapHet = (k: Kho) => Object.values(k.motors).filter((m) => m.min && tongTon(k, m.sku) < m.min).map((m) => m.sku).sort(soMa);
 
 export const chuan = (s: string) =>
