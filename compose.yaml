@@ -1,0 +1,26 @@
+name: kho-dong-co
+services:
+  kho:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      # Mặc định chỉ máy này mở được. Cho cả mạng công ty: tạo file .env có dòng KHO_MANG=0.0.0.0
+      - "${KHO_MANG:-127.0.0.1}:4000:4000"
+    environment:
+      KHO_MANG: ${KHO_MANG:-127.0.0.1}
+      KHO_SAO_LUU: /may/sao-luu
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      # Dữ liệu đang dùng nằm trong ổ riêng của Docker: SQLite không chạy chắc chắn trên thư mục Windows gắn vào.
+      - du-lieu:/app/data
+      # Thư mục data trên máy: nơi để bản sao lưu hằng ngày.
+      - ./data:/may
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+volumes:
+  du-lieu:

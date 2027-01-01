@@ -11,6 +11,25 @@ Tra động cơ đang nằm ở đâu, chỉ đường tới đúng chỗ trên 
 
 Muốn điện thoại hoặc máy khác cùng mạng công ty vào được, dùng `Mo app kho cho ca mang.bat` (hoặc `npm run start:lan`). App chưa có đăng nhập: ai ở trong mạng đó cũng sửa được tồn kho, nên không mở ra Internet.
 
+## Mở app bằng Docker (tuỳ chọn)
+
+Dùng cách này thì không cần cài Node.js, và app tự mở lại mỗi khi Docker Desktop chạy. Chỉ dùng một trong hai cách trên cùng một máy: mỗi cách giữ dữ liệu riêng.
+
+1. Cài và mở Docker Desktop, chờ báo "Engine running".
+2. Tắt app kiểu cũ nếu đang mở, rồi bấm đúp `Mo app kho bang Docker.bat`. Máy khác: `docker compose up -d --build --wait`.
+3. Lần đầu, app chép dữ liệu đang có trong `data/kho.db` vào Docker. Từ đó hai bên tách rời, `data/kho.db` không đổi nữa.
+
+- Cập nhật app: lấy code mới rồi bấm lại file đó. Dữ liệu giữ nguyên.
+- Tắt app: `docker compose stop`. **Không chạy `docker compose down -v`**: lệnh đó xoá cả dữ liệu.
+- Cho cả mạng công ty vào: tạo file `.env` có dòng `KHO_MANG=0.0.0.0` rồi mở lại. Đặt mật khẩu quản trị trước khi làm bước này.
+- Bản sao lưu hằng ngày vẫn nằm ở `data/sao-luu` trên máy. Khôi phục (thay tên file cho đúng ngày):
+
+      docker compose stop
+      docker compose run --rm kho sh -c "rm -f data/kho.db* && cp /may/sao-luu/kho-2027-01-01.db data/kho.db"
+      docker compose start
+
+- Lệnh `npm run ...` ở phần dưới: tắt app, chạy `docker compose run --rm kho npm run xoa-mat-khau`, rồi `docker compose start`.
+
 ## Dữ liệu
 
 - `data/kho.db` (SQLite) là toàn bộ dữ liệu. Tạo ra ở lần mở đầu tiên từ `mau/kho_ban_dau.json`.

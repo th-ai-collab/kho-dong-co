@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { networkInterfaces } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -10,8 +10,11 @@ import type { TraLoi } from '../src/data/types.ts';
 import { Loi, moKho } from './kho.ts';
 
 const GOC = resolve(import.meta.dirname, '..'), DIST = join(GOC, 'dist');
-const DATA = resolve(process.env.KHO_DATA ?? join(GOC, 'data')), SAO = join(DATA, 'sao-luu');
+const DATA = resolve(process.env.KHO_DATA ?? join(GOC, 'data')), SAO = resolve(process.env.KHO_SAO_LUU ?? join(DATA, 'sao-luu'));
 const CONG = Number(process.env.PORT ?? 4000), LAN = process.argv.includes('--lan');
+// Chỉ có khi chạy bằng Docker: địa chỉ mà máy chủ Docker mở cổng. Ở đó mọi khách đều mang địa chỉ của Docker, nên không nhìn địa chỉ khách được.
+const DOCKER = process.env.KHO_MANG;
+mkdirSync(DATA, { recursive: true });
 mkdirSync(SAO, { recursive: true });
 const kho = moKho(join(DATA, 'kho.db'), JSON.parse(readFileSync(join(GOC, 'mau/kho_ban_dau.json'), 'utf8')));
 
@@ -19,7 +22,15 @@ const kho = moKho(join(DATA, 'kho.db'), JSON.parse(readFileSync(join(GOC, 'mau/k
 function saoLuu() {
   const f = join(SAO, `kho-${homNay()}.db`);
   try {
-    if (!existsSync(f)) kho.saoLuu(f);
+    if (!existsSync(f)) {
+      // Ghi xong trong thư mục dữ liệu rồi mới chép: nơi sao lưu có thể là thư mục Windows gắn vào Docker.
+      const tam = join(DATA, 'sao-luu.tam');
+      rmSync(tam, { force: true });
+      kho.saoLuu(tam);
+      copyFileSync(tam, f + '.tam');
+      renameSync(f + '.tam', f);
+      rmSync(tam);
+    }
     for (const cu of readdirSync(SAO).filter((x) => x.endsWith('.db')).sort().slice(0, -30)) rmSync(join(SAO, cu));
   } catch (e) { console.error('Chưa sao lưu được:', e); }
 }
@@ -43,7 +54,8 @@ function admin(q: IncomingMessage, viec: string, b: any) {
   if (viec === 'dat-mat-khau') {
     // Lần đầu chỉ đặt được ngay trên máy chạy app, để người khác trong mạng không giành trước.
     if (kho.doc().coMatKhau) throw new Loi('Trang quản trị đã có mật khẩu.');
-    if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(q.socket.remoteAddress ?? '')) throw new Loi('Đặt mật khẩu lần đầu ngay trên máy đang chạy app.', 403);
+    if (DOCKER ? DOCKER !== '127.0.0.1' : !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(q.socket.remoteAddress ?? ''))
+      throw new Loi(DOCKER ? 'App đang mở cho cả mạng. Bỏ dòng KHO_MANG trong file .env, mở lại app, đặt mật khẩu rồi thêm lại.' : 'Đặt mật khẩu lần đầu ngay trên máy đang chạy app.', 403);
     kho.datMatKhau(b.mk);
     return phatVe();
   }
@@ -123,6 +135,6 @@ may.on('error', (e: NodeJS.ErrnoException) => {
 });
 may.listen(CONG, LAN ? '0.0.0.0' : '127.0.0.1', () => {
   console.log(`\nKho động cơ đang chạy: http://localhost:${CONG}`);
-  if (LAN) for (const i of Object.values(networkInterfaces()).flat()) if (i?.family === 'IPv4' && !i.internal) console.log(`Máy khác cùng mạng mở:  http://${i.address}:${CONG}`);
+  if (LAN && !DOCKER) for (const i of Object.values(networkInterfaces()).flat()) if (i?.family === 'IPv4' && !i.internal) console.log(`Máy khác cùng mạng mở:  http://${i.address}:${CONG}`);
   console.log(`Dữ liệu: ${join(DATA, 'kho.db')}\nĐóng cửa sổ này là tắt app.\n`);
 });
