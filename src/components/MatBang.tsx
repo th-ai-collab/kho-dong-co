@@ -24,7 +24,7 @@ export function MatBang({ layout, chon, onChon, onDat }: Props) {
       <defs><pattern id="luoi" width={1} height={1} patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="var(--mark)" strokeOpacity={0.35} strokeWidth={0.04} /></pattern></defs>
       <rect x={-dai / 2} y={-rong / 2} width={dai} height={rong} fill="var(--floor)" />
       <rect x={-dai / 2} y={-rong / 2} width={dai} height={rong} fill="url(#luoi)" stroke="var(--ink)" strokeWidth={0.2} />
-      <g transform={`translate(${ban[0]} ${ban[1] + 0.9})`}><rect x={-0.9} y={-0.4} width={1.8} height={0.8} rx={0.15} fill="var(--post)" /><text x={1.3} y={0.4} fontSize={1.1} fontWeight={700} fill="var(--ink)">Bàn kho</text></g>
+      <text x={ban[0]} y={rong / 2 - 0.5} fontSize={1.1} fontWeight={700} textAnchor="middle" fill="var(--ink)">Lối vào</text>
       {ke.map((k) => {
         const L = keDai(k);
         return (
@@ -36,8 +36,8 @@ export function MatBang({ layout, chon, onChon, onDat }: Props) {
               <rect x={-L / 2 - 0.4} y={-1.1} width={L + 0.8} height={2.6} fill="transparent" />
               <rect x={-L / 2} y={-KT.keSau / 2} width={L} height={KT.keSau} fill={k.ma === chon ? 'var(--blue)' : 'var(--post)'} />
               {Array.from({ length: k.o - 1 }, (_, i) => <path key={i} d={`M${(i + 1) * KT.oRong - L / 2} ${-KT.keSau / 2}v${KT.keSau}`} stroke="#fff" strokeOpacity={0.5} strokeWidth={0.06} />)}
-              <rect x={-L / 2} y={KT.keSau / 2} width={L} height={0.28} fill="var(--hot)" />
-              {k.ma === chon && <rect x={-L / 2 - 0.35} y={-KT.keSau / 2 - 0.35} width={L + 0.7} height={KT.keSau + 0.98} fill="none" stroke="var(--hot)" strokeWidth={0.18} strokeDasharray=".6 .35" />}
+              <rect x={-L / 2} y={KT.keSau / 2} width={L} height={0.28} fill="var(--beam)" />
+              {k.ma === chon && <rect x={-L / 2 - 0.35} y={-KT.keSau / 2 - 0.35} width={L + 0.7} height={KT.keSau + 0.98} fill="none" stroke="var(--chon)" strokeWidth={0.18} strokeDasharray=".6 .35" />}
             </g>
             <rect x={-0.85} y={-0.85} width={1.7} height={1.7} rx={0.3} fill="#fff" /><text y={0.5} fontSize={1.4} fontWeight={700} textAnchor="middle" fill="#12408f">{k.ma}</text>
           </g>

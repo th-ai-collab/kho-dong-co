@@ -1,65 +1,29 @@
 import { khuCua, soDo, type Slot } from './soDo';
-import type { DonHang, DongPhieu, Kho, Pallet } from '../data/types';
-import { docMa, nhomCua, soMa } from './ma';
+import type { Hang, Kho, NhanV, Pallet } from '../data/types';
+import { docMa, nhomCua, soMa, tachMa } from './ma';
 
 export const pallet = (k: Kho, id?: string | null): Pallet | null => (id && k.pallets[id]) || null;
 
-const nhoGiu = new WeakMap<Kho, Record<string, number>>();
-/** Số cái ở chỗ này đã lấy ra cho đơn đang mở, chưa trừ sổ. */
-export function dangGiu(k: Kho, id: string) {
-  let g = nhoGiu.get(k);
-  if (!g) {
-    g = {};
-    for (const d of k.don) for (const x of d.giu) g[x.loc] = (g[x.loc] ?? 0) + x.n;
-    nhoGiu.set(k, g);
-  }
-  return g[id] ?? 0;
-}
-/** Số cái còn trên kệ, lấy được. */
-export const conLay = (k: Kho, id: string) => (pallet(k, id)?.qty ?? 0) - dangGiu(k, id);
+export const hangO = (k: Kho, id: string | null | undefined, sku: string | null): Hang | undefined => pallet(k, id)?.hang.find((h) => h.sku === sku);
+export const tongPallet = (p: Pallet) => p.hang.reduce((n, h) => n + h.qty, 0);
 
-/** Các chỗ còn lấy được mã này: nhập trước lấy trước, cùng ngày thì chỗ gần hơn. */
+/** Các chỗ có mã này: nhập trước lấy trước, cùng ngày thì chỗ gần hơn. */
 export const viTriCua = (k: Kho, sku: string) =>
-  soDo(k.layout).slots.filter((s) => pallet(k, s.id)?.sku === sku && conLay(k, s.id) > 0).sort(
-    (a, b) => pallet(k, a.id)!.in.localeCompare(pallet(k, b.id)!.in) || a.met - b.met,
+  soDo(k.layout).slots.filter((s) => hangO(k, s.id, sku)).sort(
+    (a, b) => hangO(k, a.id, sku)!.in.localeCompare(hangO(k, b.id, sku)!.in) || a.met - b.met,
   );
-/** Tổng số còn lấy được, không tính hàng đang giữ cho đơn. */
-export const tongTon = (k: Kho, sku: string) => Object.keys(k.pallets).reduce((n, id) => (k.pallets[id].sku === sku ? n + conLay(k, id) : n), 0);
+/** Tổng số trong kho của một mã. */
+export const tongTon = (k: Kho, sku: string) => Object.keys(k.pallets).reduce((n, id) => n + (hangO(k, id, sku)?.qty ?? 0), 0);
 /** Chỗ này có đúng khu admin quy định cho mã không. Nhóm chưa chia khu thì chỗ nào cũng đúng. */
 export const dungKhu = (k: Kho, sku: string, s: { ke: string; tang: number }) => { const khu = k.khu[nhomCua(sku)]; return !khu || khu.includes(khuCua(s)); };
-/** Chỗ trống, đúng khu của mã xếp trước, rồi tới gần bàn kho. */
+export const palletDungKhu = (k: Kho, p: Pallet, s: { ke: string; tang: number }) => p.hang.every((h) => dungKhu(k, h.sku, s));
+/** Chỗ trống, đúng khu của mã xếp trước, rồi tới gần lối vào. */
 export const choTrong = (k: Kho, sku?: string) =>
   soDo(k.layout).slots.filter((s) => !pallet(k, s.id)).sort((a, b) => (sku ? +dungKhu(k, sku, b) - +dungKhu(k, sku, a) : 0) || a.met - b.met || a.tang - b.tang);
+/** Pallet đang chứa cùng loại (GV32 - 1,5) và cùng nhãn V, nên xếp thêm vào được. v là null thì nhãn nào cũng được. */
+export const choCungLoai = (k: Kho, nhan: string, v: NhanV | null) =>
+  soDo(k.layout).slots.filter((s) => { const p = pallet(k, s.id); return !!p && (v === null || p.v === v) && p.hang.some((h) => tachMa(h.sku).nhan === nhan); });
 export const sapHet = (k: Kho) => Object.values(k.motors).filter((m) => m.min && tongTon(k, m.sku) < m.min).map((m) => m.sku).sort(soMa);
-
-const cong = (ds: { n: number }[]) => ds.reduce((a, x) => a + x.n, 0);
-export const tienDo = (d: DonHang) => ({ lay: cong(d.giu), can: cong(d.hang) });
-/** Phần của đơn chưa lấy. */
-export const conThieu = (d: DonHang): DongPhieu[] =>
-  d.hang.map((h) => ({ sku: h.sku, n: h.n - cong(d.giu.filter((g) => g.sku === h.sku)) })).filter((h) => h.n > 0);
-
-export type Diem = DongPhieu & { slot: Slot };
-
-/** Chia hàng cần lấy ra từng pallet theo nhập trước xuất trước, rồi xếp theo đường đi. */
-export function lapDuong(k: Kho, can: DongPhieu[], boQua: ReadonlySet<string>) {
-  const diem: Diem[] = [], thieu: DongPhieu[] = [];
-  for (const d of can) {
-    let n = d.n;
-    for (const slot of viTriCua(k, d.sku)) {
-      if (n <= 0) break;
-      if (boQua.has(slot.id)) continue;
-      const lay = Math.min(n, conLay(k, slot.id));
-      diem.push({ slot, sku: d.sku, n: lay });
-      n -= lay;
-    }
-    if (n > 0) thieu.push({ sku: d.sku, n });
-  }
-  // Xong kệ gần rồi mới sang kệ xa, trong mỗi kệ đi từ đầu gần bàn kho.
-  const gan: Record<string, number> = {};
-  for (const s of soDo(k.layout).slots) gan[s.ke] = Math.min(gan[s.ke] ?? Infinity, s.met);
-  diem.sort((a, b) => gan[a.slot.ke] - gan[b.slot.ke] || a.slot.ke.localeCompare(b.slot.ke) || a.slot.met - b.slot.met || a.slot.tang - b.slot.tang);
-  return { diem, thieu };
-}
 
 export const chuan = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/,/g, '.').replace(/(\d)\s+kw\b/g, '$1kw').trim();
@@ -70,7 +34,7 @@ export function timKiem(k: Kho, chu: string): KetQua[] {
   const ma = chu.toUpperCase().replace(/\s/g, '').match(/^([A-Z])-?(\d{1,2})-?(\d)([TP])$/);
   const slot = ma && soDo(k.layout).slot[`${ma[1]}-${ma[2].padStart(2, '0')}-${ma[3]}${ma[4]}`];
   if (slot) return [{ slot }];
-  const tu = chuan(chu).split(/\s+/).filter(Boolean);
+  const tu = chuan(chu).split(/[\s-]+/).filter(Boolean);
   const kq: { sku: string; ton: number; diem: number }[] = [];
   for (const m of Object.values(k.motors)) {
     const f = chuan(m.sku), p = docMa(m.sku), dong = p.dong.toLowerCase();
@@ -80,5 +44,7 @@ export function timKiem(k: Kho, chu: string): KetQua[] {
     const d = tu.map((t) => (w.includes(t) || f === t ? 3 : f.includes(t) || w.some((x) => x.startsWith(t) || (isNaN(+t) && x.includes(t))) ? 1 : 0));
     if (d.every(Boolean)) kq.push({ sku: m.sku, ton: tongTon(k, m.sku), diem: d.reduce((a: number, b) => a + b, 0) });
   }
-  return kq.sort((a, b) => b.diem - a.diem || +(b.ton > 0) - +(a.ton > 0) || soMa(a.sku, b.sku));
+  // Gõ đủ và khớp hẳn (gv32-1,5-10) thì bỏ các mã chỉ khớp một phần (gv32-1,5-100).
+  const khop = tu.length > 1 ? kq.filter((x) => x.diem === tu.length * 3) : [];
+  return (khop.length ? khop : kq).sort((a, b) => b.diem - a.diem || +(b.ton > 0) - +(a.ton > 0) || soMa(a.sku, b.sku));
 }

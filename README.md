@@ -1,6 +1,6 @@
 # Kho động cơ 3D, bản chạy tại công ty
 
-Nhận đơn từ phần mềm bán hàng, dẫn đội lấy hàng tới từng motor trên mô hình 3D, bấm Done thì trừ tồn kho.
+Tra động cơ đang nằm ở đâu, chỉ đường tới đúng chỗ trên mô hình 3D, lấy hàng thì trừ tồn kho.
 
 ## Mở app
 
@@ -17,27 +17,15 @@ Muốn điện thoại hoặc máy khác cùng mạng công ty vào được, d�
 - Mỗi ngày app tự sao lưu một bản vào `data/sao-luu`, giữ 30 bản. Chép thư mục này sang ổ khác định kỳ, phòng khi hỏng máy.
 - Khôi phục: tắt app, xoá `kho.db`, `kho.db-wal`, `kho.db-shm`, chép bản sao lưu vào và đổi tên thành `kho.db`.
 
-## Gửi đơn vào app
+- Bản cũ mỗi chỗ chỉ ghi được một mã. Lần đầu mở bản này, app tự đổi dữ liệu và chép bản cũ ra `data/kho-truoc-nang-cap.db`. Cần quay lại bản cũ thì dùng file đó.
 
-    POST http://localhost:4000/api/don
-    Content-Type: application/json
+## Nhãn trên thanh kệ
 
-    {
-      "ma": "DH/001",
-      "khach": "Công ty ABC",
-      "ghiChu": "Giao trước 10h",
-      "hang": [
-        { "sku": "GH28-0.75KW-25", "sl": 2 },
-        { "sku": "GV32-1.5KW-30", "sl": 1 }
-      ]
-    }
+App ghi mỗi pallet giống nhãn viết tay trên thanh cam: `GV32 - 1,5`, rồi từng tỉ số với nét đếm (đủ ô vuông gạch chéo là 5). Màn Nhập hiện thêm nhãn V1 hoặc V2 và mũi tên chỉ pallet ở trên hay dưới thanh, để chép lên kệ. Một pallet chứa được nhiều tỉ số và chỉ có một nhãn V.
 
-- Thành công: `{ "ok": true, "ma": "DH/001" }`. Lỗi: `{ "loi": "..." }`, mã 400 (sai dữ liệu) hoặc 409 (đơn đã có nhưng khác hàng).
-- Gửi lại cùng một đơn không tạo trùng.
-- `sku` phải trùng mã trong app kho. Mã lạ vẫn nhận, nhưng đơn báo thiếu hàng.
-- Xem trạng thái: `GET /api/don/DH%2F001`, trường `trangThai` là `moi`, `xong` hoặc `huy` (dấu / viết thành %2F).
+Khi nhập, bấm **Bấm chọn trên kệ** rồi bấm một chỗ màu xanh trong mô hình 3D để chọn nơi cất: chỗ trống, hoặc pallet cùng loại còn xếp thêm được.
 
-Thử nhanh khi app đang mở: `npm run don-thu`.
+Màu trong app: vàng là chỗ cần tới, cam là nhãn trên kệ, xanh là nút bấm.
 
 ## Trang quản trị
 
@@ -45,19 +33,19 @@ Bấm nút bên phải ô tên ở đầu trang. Lần đầu mở ngay trên m�
 
 - **Bố trí kệ**: kéo, xoay, thêm, xoá kệ trên mặt bằng. Hàng đi theo kệ. Kệ còn hàng thì chưa xoá được. Lưu xong app tự tính lại đường đi.
 - **Khu hàng**: chọn các tầng kệ cho từng nhóm (GH28, GV50...). Khi nhập hàng, app gợi ý chỗ trống trong khu này trước.
-- **Xếp pallet**: kéo pallet sang chỗ trống, xem các pallet nằm sai khu.
+- **Xếp hàng**: bấm vào một vị trí trên kệ rồi ghi số lượng từng tỉ số ở đó, không cần tạo pallet. Kéo hàng sang chỗ trống để chuyển, xem hàng nằm sai khu.
 
 Quên mật khẩu: tắt app, chạy `npm run xoa-mat-khau`, mở lại rồi đặt mật khẩu mới.
-Mật khẩu chỉ khoá phần bố trí kệ, khu hàng và xoá dữ liệu mẫu. Lấy, nhập, chuyển, kiểm kê thì ai mở app cũng làm được.
+Mật khẩu chỉ khoá phần bố trí kệ, khu hàng, ghi hàng theo vị trí và xoá dữ liệu mẫu. Lấy, nhập, chuyển, kiểm kê thì ai mở app cũng làm được.
+Dữ liệu tạo từ bản có kệ C và kệ B 12 ô: tắt app, chạy `npm run thu-gon` để xem hàng ở những chỗ sẽ bỏ, rồi `npm run thu-gon -- --xoa`. Lệnh này sao lưu trước, ghi lịch sử, thay bố trí kệ đã lưu bằng bố trí trong `src/config.ts`, và từ chối nếu ở đó có hàng đã nhập hoặc sửa tay.
 Kệ mới cần tem: `python3 scripts/tao_tem.py D 4 3` (tên kệ, số ô, số tầng).
 
 ## Quy tắc tồn kho
 
-- Xác nhận lấy ở một chỗ: giữ hàng cho đơn, đơn khác không lấy trùng, tồn chưa đổi.
-- Lấy đủ thì nút Done hiện ra. Done trừ tồn cả đơn một lần và ghi lịch sử.
-- Huỷ đơn: bỏ giữ hàng, tồn không đổi.
-- Lấy lẻ ở “Tra hàng” không theo đơn thì trừ ngay.
-- Kiểm kê: nhập số đếm được trên kệ, không tính hàng đã lấy ra chờ Done.
+- Lấy hàng ở “Tra hàng”: trừ tồn ngay và ghi lịch sử. Bấm nhầm thì hoàn tác được.
+- Lấy một tỉ số thì các tỉ số khác trên pallet giữ nguyên.
+- Nhập: cất nhiều tỉ số một lần, vào chỗ trống hoặc xếp thêm lên pallet cùng dòng, cùng công suất, cùng nhãn V. Xếp thêm vào mã đang có thì giữ ngày nhập cũ.
+- Kiểm kê: đếm cả pallet, sửa được nhãn V. Chuyển chỗ là chuyển cả pallet.
 
 ## Sửa code
 

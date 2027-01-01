@@ -1,5 +1,5 @@
 # Tạo PDF tem mã vị trí. Cần: pip install reportlab, và phông DejaVu Sans.
-# Mặc định kệ A, B, C, mỗi kệ 12 ô 3 tầng. Kệ mới: python3 tao_tem.py D 4 3 (tên kệ, số ô, số tầng)
+# Mặc định kệ A 12 ô, kệ B 10 ô, 3 tầng. Kệ mới: python3 tao_tem.py D 4 3 (tên kệ, số ô, số tầng)
 import sys
 from reportlab.pdfgen import canvas
 from reportlab.lib.pagesizes import A4
@@ -11,7 +11,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
 FONT = '/usr/share/fonts/truetype/dejavu/'  # đổi đường dẫn này trên Windows/Mac
-KE, SO_O, SO_TANG = (sys.argv[1], int(sys.argv[2]), int(sys.argv[3])) if len(sys.argv) == 4 else ('ABC', 12, 3)
+KE = [(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))] if len(sys.argv) == 4 else [('A', 12, 3), ('B', 10, 3)]
 
 pdfmetrics.registerFont(TTFont('B', FONT + 'DejaVuSans-Bold.ttf'))
 pdfmetrics.registerFont(TTFont('N', FONT + 'DejaVuSans.ttf'))
@@ -20,7 +20,7 @@ c.setTitle('Tem mã vị trí kho')
 W, H = 95 * mm, 45 * mm
 x0, y0 = (A4[0] - 2 * W) / 2, (A4[1] - 6 * H) / 2
 tem = [(f'{r}-{b:02d}-{l}{s}', f'Kệ {r}, ô {b:02d}', f'Tầng {l}, ' + ('trái' if s == 'T' else 'phải'))
-       for r in KE for b in range(1, SO_O + 1) for l in range(1, SO_TANG + 1) for s in 'TP']
+       for r, so_o, so_tang in KE for b in range(1, so_o + 1) for l in range(1, so_tang + 1) for s in 'TP']
 for i, (ma, d1, d2) in enumerate(tem):
     j = i % 12
     if i and j == 0:

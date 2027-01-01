@@ -8,20 +8,20 @@ import { MayQuay } from './MayQuay';
 import { KhungKe, NhaKho } from './NhaKho';
 import { useMau } from './mau';
 
-/** tong: nhìn toàn kho; cho: bay tới chỗ đang chọn; giu: giữ nguyên góc. */
-export type GocNhin = { kieu: 'tong' | 'cho' | 'giu'; lan: number };
-type Props = { kho: Kho; chon: string | null; sapToi: string[]; hienTrong: boolean; goc: GocNhin; tin: string; onBam: (ids: string[]) => void; onGoc: (k: GocNhin['kieu']) => void };
+/** tong: nhìn toàn kho; ke: nhìn các kệ để bấm chọn chỗ; cho: bay tới chỗ đang chọn; giu: giữ nguyên góc. */
+export type GocNhin = { kieu: 'tong' | 'ke' | 'cho' | 'giu'; lan: number };
+type Props = { kho: Kho; chon: string | null; catDuoc?: Set<string> | null; dangChon?: boolean; onHuy?: () => void; goc: GocNhin; tin: string; onBam: (ids: string[]) => void; onGoc: (k: GocNhin['kieu']) => void };
 
 const coWebGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 
-export function KhoCanh({ kho, chon, sapToi, hienTrong, goc, tin, onBam, onGoc }: Props) {
+export function KhoCanh({ kho, chon, catDuoc = null, dangChon = false, onHuy, goc, tin, onBam, onGoc }: Props) {
   const mau = useMau();
   const nhan = useRef<HTMLDivElement>(null);
   const duoc3D = useMemo(coWebGL, []);
   const slot = chon ? soDo(kho.layout).slot[chon] : undefined;
   const loi = <p id="msg">{tin || 'Máy này không hiển thị được 3D, phần tra cứu bên cạnh vẫn dùng bình thường.'}</p>;
   return (
-    <main id="stage" aria-label="Mô hình 3D của kho">
+    <main id="stage" className={dangChon ? 'dangchon' : undefined} aria-label="Mô hình 3D của kho">
       {!duoc3D ? loi : (
         <BatLoi khiLoi={loi}>
           <Canvas shadows flat frameloop="demand" dpr={[1, 2]} camera={{ fov: 38, near: 0.5, far: 300, position: [-20, 40, 50] }}>
@@ -32,11 +32,12 @@ export function KhoCanh({ kho, chon, sapToi, hienTrong, goc, tin, onBam, onGoc }
             </directionalLight>
             <NhaKho layout={kho.layout} mau={mau} />
             <KhungKe layout={kho.layout} mau={mau} />
-            <HangHoa kho={kho} chon={chon} sapToi={sapToi} hienTrong={hienTrong} mau={mau} onBam={onBam} />
-            {slot && <DuongDi layout={kho.layout} slot={slot} mau={mau.hot} />}
-            <MayQuay slot={slot} goc={goc} nhan={nhan} />
+            <HangHoa kho={kho} chon={chon} catDuoc={catDuoc} mau={mau} onBam={onBam} />
+            {slot && <DuongDi layout={kho.layout} slot={slot} mau={mau.chon} />}
+            <MayQuay layout={kho.layout} keo={dangChon} slot={slot} goc={goc} nhan={nhan} />
           </Canvas>
           <div id="pin" ref={nhan} hidden={!slot}>{slot?.id}</div>
+          {catDuoc && <div id="nhac"><i /> Bấm chỗ màu xanh để chọn nơi cất{dangChon && <button onClick={onHuy}>Quay lại</button>}</div>}
           <div id="cams">
             <button id="camAll" onClick={() => onGoc('tong')}>Toàn kho</button>
             <button id="camSel" disabled={!slot} onClick={() => onGoc('cho')}>Đến vị trí</button>

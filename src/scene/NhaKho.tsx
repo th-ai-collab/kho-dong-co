@@ -10,9 +10,9 @@ const XANH = '#12408f';
 const dem = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const rad = (goc: number) => (goc * Math.PI) / 180;
 
-/** Sàn, tường, vạch lối đi, số ô, bàn kho. */
+/** Sàn, tường, vạch lối đi, số ô. */
 export function NhaKho({ layout, mau }: { layout: Layout; mau: Mau }) {
-  const nhieuNhat = Math.max(...layout.ke.map((k) => k.o)), { dai, rong, ban } = layout, X = dai / 2, Z = rong / 2;
+  const nhieuNhat = Math.max(...layout.ke.map((k) => k.o)), { dai, rong } = layout, X = dai / 2, Z = rong / 2;
   const soO = useMemo(() => dem(nhieuNhat).map((o) => chuTexture(oSo(o), 128, 96, 84, mau.mark)), [mau, nhieuNhat]);
   const tuong: [number, number, number, number, number, number][] = [
     [dai + 0.3, 1.1, 0.3, 0, 0.55, -Z], [0.3, 1.1, rong, -X, 0.55, 0], [0.3, 1.1, rong, X, 0.55, 0],
@@ -21,7 +21,7 @@ export function NhaKho({ layout, mau }: { layout: Layout; mau: Mau }) {
   return (
     <>
       <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[dai, rong]} /><meshLambertMaterial color={mau.floor} /></mesh>
-      {tuong.map(([a, b, c, x, y, z], i) => <mesh key={i} position={[x, y, z]}><boxGeometry args={[a, b, c]} /><meshLambertMaterial color={mau.beam} /></mesh>)}
+      {tuong.map(([a, b, c, x, y, z], i) => <mesh key={i} position={[x, y, z]}><boxGeometry args={[a, b, c]} /><meshLambertMaterial color={mau.tuong} /></mesh>)}
       {layout.ke.map((k) => (
         <group key={k.ma} position={[k.x, 0, k.z]} rotation-y={rad(k.goc)}>
           {[1.05, 3.75].map((d) => <mesh key={d} position={[0, 0.01, d]}><boxGeometry args={[keDai(k), 0.01, 0.08]} /><meshBasicMaterial color={mau.mark} /></mesh>)}
@@ -33,10 +33,6 @@ export function NhaKho({ layout, mau }: { layout: Layout; mau: Mau }) {
           <Bien chu={k.ma} px={100} co={[128, 128]} cao={26} tai={[-keDai(k) / 2 - 0.9, k.tang * KT.tangCao + 0.4, 0]} mau={mau} />
         </group>
       ))}
-      <group position={[ban[0], 0, ban[1] + 0.9]}>
-        <mesh position-y={0.38} castShadow><boxGeometry args={[1.8, 0.75, 0.8]} /><meshLambertMaterial color={mau.post} /></mesh>
-        <Bien chu="Bàn kho" px={60} co={[320, 96]} cao={22} tai={[0, 1.9, 0]} mau={mau} />
-      </group>
     </>
   );
 }
@@ -58,7 +54,8 @@ function KhungMot({ ke, mau }: { ke: Ke; mau: Mau }) {
     const cot = [0, ...dem(ke.o)].flatMap((o) => [-0.55, 0.55].map((d) => ({ g: hop(0.1, cao, 0.1), mau: mau.post, tai: [o * KT.oRong - dai / 2, cao / 2, d] as V })));
     const san = dem(ke.tang - 1).map((t) => t * KT.tangCao + 0.03).flatMap((y) => [
       ...[-0.55, 0.55].map((d) => ({ g: hop(dai, 0.13, 0.07), mau: mau.beam, tai: [0, y, d] as V })),
-      { g: hop(dai, 0.03, 1.05), mau: mau.beam, tai: [0, y + 0.05, 0] as V },
+      // Thanh đỡ ngang dưới pallet, mỗi ô bốn thanh.
+      ...dem(ke.o * 4).map((i) => ({ g: hop(0.06, 0.05, 1.05), mau: mau.beam, tai: [((i - 0.5) / 4) * KT.oRong - dai / 2, y + 0.04, 0] as V })),
     ]);
     return gop([...cot, ...san]);
   }, [ke.o, ke.tang, mau]);

@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as T from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { xoay, type Slot } from '../lib/soDo';
+import type { Layout } from '../data/types';
+import { nuaCo, xoay, type Slot } from '../lib/soDo';
 import type { GocNhin } from './KhoCanh';
 
 const GIUA = new T.Vector3(0, 0, 1), HUONG = new T.Vector3(-0.14, 0.8, 0.85).normalize(), v = new T.Vector3();
 type Bay = { tu: T.Vector3; den: T.Vector3; nhinTu: T.Vector3; nhinDen: T.Vector3; ms: number; t0?: number };
 
 /** Điều khiển góc nhìn, bay tới chỗ được chọn, và đặt nhãn mã vị trí lên màn hình. */
-export function MayQuay({ slot, goc, nhan }: { slot?: Slot; goc: GocNhin; nhan: RefObject<HTMLDivElement | null> }) {
+export function MayQuay({ layout, slot, keo, goc, nhan }: { layout: Layout; slot?: Slot; keo: boolean; goc: GocNhin; nhan: RefObject<HTMLDivElement | null> }) {
   const { camera, gl, size, invalidate } = useThree();
   const bay = useRef<Bay | null>(null);
   const lanDau = useRef(true);
@@ -28,15 +29,25 @@ export function MayQuay({ slot, goc, nhan }: { slot?: Slot; goc: GocNhin; nhan: 
     return () => { oc.removeEventListener('change', ve); oc.removeEventListener('start', dung); oc.dispose(); };
   }, [oc, gl, invalidate]);
 
+  // Đang chọn chỗ cất thì một ngón là trượt dọc kệ, không phải xoay.
+  useEffect(() => { oc.touches.ONE = keo ? T.TOUCH.PAN : T.TOUCH.ROTATE; oc.screenSpacePanning = !keo; }, [oc, keo]);
+
   const dich = goc.kieu === 'cho' ? slot?.id : undefined;
   useEffect(() => {
     if (goc.kieu === 'giu') return;
-    const ti = size.width / size.height, gan = goc.kieu === 'cho' && slot;
-    const k = ti < 1 ? 1.15 : 1;
+    const ti = size.width / size.height, hep = goc.kieu === 'ke' && size.width <= 640;
+    // Màn hẹp: thu cả dãy kệ vào thì các chỗ quá nhỏ để bấm, nên chỉ lùi ra vài ô quanh chỗ đang tô.
+    const gan = slot && (goc.kieu === 'cho' || hep), k = hep ? 1.9 : ti < 1 ? 1.15 : 1;
     // Điểm lệch so với chỗ được chọn, tính theo hướng mặt trước kệ, để luôn nhìn vào mặt kệ.
     const quanh = (u: number, y: number, w: number) => { const [x, z] = xoay(slot!.goc, u, w); return new T.Vector3(slot!.x + x, slot!.y + y, slot!.z + z); };
     const den = gan ? quanh(-4.5 * k, 8.5 * k, 12 * k) : HUONG.clone().multiplyScalar(Math.max(50, 66 / Math.min(ti, 1.6))).add(GIUA);
     const nhinDen = gan ? quanh(-1, 0.5, 1) : GIUA.clone();
+    if (goc.kieu === 'ke' && !gan) {
+      const canh = layout.ke.map((r) => { const [a, b] = nuaCo(r); return [r.x - a, r.x + a, r.z - b, r.z + b]; }), [x0, x1, z0, z1] = [Math.min, Math.max, Math.min, Math.max].map((f, i) => f(...canh.map((c) => c[i])));
+      nhinDen.set((x0 + x1) / 2, 2, (z0 + z1) / 2);
+      const nua = Math.tan((19 * Math.PI) / 180); // nửa góc nhìn 38°
+      den.set(0, 0.7, 0.85).normalize().multiplyScalar(Math.max((x1 - x0) / 2 / Math.min(ti, 1.9), (z1 - z0) / 2) * 1.16 / nua + (z1 - z0) / 2).add(nhinDen);
+    }
     const ngay = lanDau.current || matchMedia('(prefers-reduced-motion:reduce)').matches;
     lanDau.current = false;
     bay.current = { tu: camera.position.clone(), den, nhinTu: oc.target.clone(), nhinDen, ms: ngay ? 1 : 900 };
