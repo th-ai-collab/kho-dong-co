@@ -1,0 +1,23 @@
+name: kho-dong-co
+services:
+  kho:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      # Mặc định chỉ máy này mở được. Cho cả mạng công ty: thêm dòng KHO_MANG=0.0.0.0 vào file .env
+      - "${KHO_MANG:-127.0.0.1}:4000:4000"
+    # Chuỗi kết nối và mật khẩu MongoDB. Xem .env.mau
+    env_file: .env
+    environment:
+      KHO_DOCKER: ${KHO_MANG:-127.0.0.1}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      # Bản sao lưu hằng ngày ghi ra thư mục data trên máy.
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s

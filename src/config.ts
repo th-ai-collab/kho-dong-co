@@ -20,9 +20,3 @@ export const LAYOUT_DAU: Layout = {
     { ma: 'B', x: -1.2, z: -1.5, goc: 0, o: 10, tang: 3 },
   ],
 };
-
-/** Bố trí ban đầu trước đây. Dữ liệu cũ còn hàng ở chỗ đã bỏ thì giữ bố trí này, tới khi chạy `npm run thu-gon`. */
-export const LAYOUT_CU: Layout = {
-  ...LAYOUT_DAU,
-  ke: ['A', 'B', 'C'].map((ma, i) => ({ ma, x: 1.5, z: -9 + i * 7.5, goc: 0, o: 12, tang: 3 })),
-};
