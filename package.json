@@ -9,11 +9,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "node --test server/kho.test.ts",
-    "thu-gon": "node --disable-warning=ExperimentalWarning scripts/thu_gon.ts",
+    "test:db": "docker compose -f compose.thu.yaml up -d --wait",
+    "chuyen-mongo": "node --disable-warning=ExperimentalWarning scripts/chuyen_mongo.ts",
+    "khoi-phuc": "node --disable-warning=ExperimentalWarning scripts/khoi_phuc.ts",
     "xoa-mat-khau": "node --disable-warning=ExperimentalWarning scripts/xoa_mat_khau.ts"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
+    "mongodb": "^7.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0"

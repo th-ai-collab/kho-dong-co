@@ -5,38 +5,39 @@ Tra động cơ đang nằm ở đâu, chỉ đường tới đúng chỗ trên 
 ## Mở app
 
 1. Cài Node.js bản LTS (22.18 trở lên) từ nodejs.org.
-2. Nếu lấy code từ GitHub (không phải file zip), chạy một lần trong thư mục app: `npm install` rồi `npm run build`.
+2. Chạy một lần trong thư mục app: `npm install` rồi `npm run build`. Làm phần “Nối với MongoDB Atlas” bên dưới.
 3. Windows: bấm đúp `Mo app kho.bat`. Máy khác: chạy `npm start`.
 4. Trình duyệt mở http://localhost:4000. Đóng cửa sổ đen là tắt app.
 
 Muốn điện thoại hoặc máy khác cùng mạng công ty vào được, dùng `Mo app kho cho ca mang.bat` (hoặc `npm run start:lan`). App chưa có đăng nhập: ai ở trong mạng đó cũng sửa được tồn kho, nên không mở ra Internet.
 
+## Nối với MongoDB Atlas (làm một lần)
+
+Dữ liệu nằm trên MongoDB Atlas, nên máy chạy app phải có Internet.
+
+1. Chép `.env.mau` thành `.env`. Mở `.env` bằng Notepad, dán chuỗi kết nối vào `KHO_MONGO` (giữ nguyên chữ `<db_password>`) và ghi mật khẩu vào `KHO_MONGO_MAT_KHAU`.
+2. Trên [trang Atlas](https://cloud.mongodb.com), mục **Network Access**, thêm địa chỉ IP của máy chạy app. Mạng công ty đổi IP thì phải thêm lại.
+3. Đang có dữ liệu của bản cũ (`data/kho.db`): tắt app, chạy `npm run chuyen-mongo`. Lệnh này chép riêng một bản, chuyển sang MongoDB rồi so từng dòng. Nó không sửa `kho.db` và từ chối nếu MongoDB đã có dữ liệu.
+
+File `.env` chứa mật khẩu: không gửi cho ai, không đưa lên GitHub (git đã bỏ qua file này).
+
 ## Mở app bằng Docker (tuỳ chọn)
 
-Dùng cách này thì không cần cài Node.js, và app tự mở lại mỗi khi Docker Desktop chạy. Chỉ dùng một trong hai cách trên cùng một máy: mỗi cách giữ dữ liệu riêng.
+Dùng cách này thì app tự mở lại mỗi khi Docker Desktop chạy. Dữ liệu vẫn là dữ liệu trên MongoDB, giống cách mở thường.
 
 1. Cài và mở Docker Desktop, chờ báo "Engine running".
-2. Tắt app kiểu cũ nếu đang mở, rồi bấm đúp `Mo app kho bang Docker.bat`. Máy khác: `docker compose up -d --build --wait`.
-3. Lần đầu, app chép dữ liệu đang có trong `data/kho.db` vào Docker. Từ đó hai bên tách rời, `data/kho.db` không đổi nữa.
+2. Tắt app kiểu thường nếu đang mở, rồi bấm đúp `Mo app kho bang Docker.bat`. Máy khác: `docker compose up -d --build --wait`.
 
-- Cập nhật app: lấy code mới rồi bấm lại file đó. Dữ liệu giữ nguyên.
-- Tắt app: `docker compose stop`. **Không chạy `docker compose down -v`**: lệnh đó xoá cả dữ liệu.
-- Cho cả mạng công ty vào: tạo file `.env` có dòng `KHO_MANG=0.0.0.0` rồi mở lại. Đặt mật khẩu quản trị trước khi làm bước này.
-- Bản sao lưu hằng ngày vẫn nằm ở `data/sao-luu` trên máy. Khôi phục (thay tên file cho đúng ngày):
-
-      docker compose stop
-      docker compose run --rm kho sh -c "rm -f data/kho.db* && cp /may/sao-luu/kho-2027-01-01.db data/kho.db"
-      docker compose start
-
-- Lệnh `npm run ...` ở phần dưới: tắt app, chạy `docker compose run --rm kho npm run xoa-mat-khau`, rồi `docker compose start`.
+- Cập nhật app: lấy code mới rồi bấm lại file đó. Tắt app: `docker compose stop`.
+- Cho cả mạng công ty vào: thêm dòng `KHO_MANG=0.0.0.0` vào `.env` rồi mở lại. Đặt mật khẩu quản trị trước khi làm bước này.
+- Lệnh `npm run ...` ở các phần dưới chạy trong Docker: `docker compose run --rm kho npm run xoa-mat-khau`.
 
 ## Dữ liệu
 
-- `data/kho.db` (SQLite) là toàn bộ dữ liệu. Tạo ra ở lần mở đầu tiên từ `mau/kho_ban_dau.json`.
-- Mỗi ngày app tự sao lưu một bản vào `data/sao-luu`, giữ 30 bản. Chép thư mục này sang ổ khác định kỳ, phòng khi hỏng máy.
-- Khôi phục: tắt app, xoá `kho.db`, `kho.db-wal`, `kho.db-shm`, chép bản sao lưu vào và đổi tên thành `kho.db`.
-
-- Bản cũ mỗi chỗ chỉ ghi được một mã. Lần đầu mở bản này, app tự đổi dữ liệu và chép bản cũ ra `data/kho-truoc-nang-cap.db`. Cần quay lại bản cũ thì dùng file đó.
+- Toàn bộ dữ liệu nằm trong cơ sở dữ liệu `kho_dong_co` trên MongoDB Atlas: `pallets`, `motors`, `log` và `meta`.
+- Mỗi ngày app chép toàn bộ về `data/sao-luu` trên máy này, giữ 30 bản. Chép thư mục này sang ổ khác định kỳ.
+- Khôi phục: tắt app, chạy `npm run khoi-phuc -- data/sao-luu/kho-2027-01-01.json`. Dữ liệu đang có được chép ra `data` trước khi thay.
+- Chỉ mở app ở một máy, các máy khác vào qua trình duyệt. Mở ở hai máy thì số vẫn đúng, nhưng màn hình máy này không tự cập nhật khi máy kia ghi.
 
 ## Nhãn trên thanh kệ
 
@@ -56,7 +57,6 @@ Bấm nút bên phải ô tên ở đầu trang. Lần đầu mở ngay trên m�
 
 Quên mật khẩu: tắt app, chạy `npm run xoa-mat-khau`, mở lại rồi đặt mật khẩu mới.
 Mật khẩu chỉ khoá phần bố trí kệ, khu hàng, ghi hàng theo vị trí và xoá dữ liệu mẫu. Lấy, nhập, chuyển, kiểm kê thì ai mở app cũng làm được.
-Dữ liệu tạo từ bản có kệ C và kệ B 12 ô: tắt app, chạy `npm run thu-gon` để xem hàng ở những chỗ sẽ bỏ, rồi `npm run thu-gon -- --xoa`. Lệnh này sao lưu trước, ghi lịch sử, thay bố trí kệ đã lưu bằng bố trí trong `src/config.ts`, và từ chối nếu ở đó có hàng đã nhập hoặc sửa tay.
 Kệ mới cần tem: `python3 scripts/tao_tem.py D 4 3` (tên kệ, số ô, số tầng).
 
 ## Quy tắc tồn kho
@@ -71,6 +71,7 @@ Kệ mới cần tem: `python3 scripts/tao_tem.py D 4 3` (tên kệ, số ô, s�
     npm install
     npm start        # máy chủ, cổng 4000
     npm run dev      # giao diện tự cập nhật khi sửa, mở song song với npm start
+    npm run test:db  # mở MongoDB để thử (cần Docker), không đụng dữ liệu thật
     npm test         # thử các quy tắc tồn kho
     npm run build    # đóng gói giao diện vào dist
 
