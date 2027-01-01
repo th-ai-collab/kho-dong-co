@@ -21,7 +21,7 @@ Muốn điện thoại hoặc máy khác cùng mạng công ty vào được, d�
 
 ## Nhãn trên thanh kệ
 
-App ghi mỗi pallet giống nhãn viết tay trên thanh cam: `GV32 - 1,5`, rồi từng tỉ số với nét đếm (đủ ô vuông gạch chéo là 5), nhãn V1 hoặc V2, và mũi tên chỉ pallet ở trên hay dưới thanh. Một pallet chứa được nhiều tỉ số và chỉ có một nhãn V.
+App ghi mỗi pallet giống nhãn viết tay trên thanh cam: `GV32 - 1,5`, rồi từng tỉ số với nét đếm (đủ ô vuông gạch chéo là 5). Màn Nhập hiện thêm nhãn V1 hoặc V2 và mũi tên chỉ pallet ở trên hay dưới thanh, để chép lên kệ. Một pallet chứa được nhiều tỉ số và chỉ có một nhãn V.
 
 Màu trong app: vàng là chỗ cần tới, cam là nhãn trên kệ, xanh là nút bấm.
 

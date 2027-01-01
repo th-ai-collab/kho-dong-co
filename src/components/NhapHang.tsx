@@ -71,7 +71,7 @@ export function NhapHang({ kho, chon, onChon, onNhap, onLuuMa, bao }: Props) {
           {khu && <p className={sai ? 'canhbao' : 'mut'} id="khu">{sai ? 'Chỗ này ngoài khu quy định. ' : ''}Nhóm {nhomCua(mau)} xếp ở {khu.map((x) => `kệ ${x[0]} tầng ${x.slice(1)}`).join(', ')}.</p>}
           <div className="lb">Nhãn V ghi trên thanh kệ</div>
           <ChonV v={nhanV} onV={setV} khoa={!!dangCo} />
-          {hang.length > 0 && slot && <><div className="lb">Ghi lên thanh kệ như sau</div><NhanKe pallet={sau} tang={slot.tang} /></>}
+          {hang.length > 0 && slot && <><div className="lb">Ghi lên thanh kệ như sau</div><NhanKe pallet={sau} ghiTang={slot.tang} /></>}
           <div className="dock"><button className="go" disabled={ban}>{tong ? `Cất ${tong} cái vào ${loc}` : 'Cất vào kho'}</button></div>
         </>}
         {!mau && <p className="mut">{dong ? 'Chọn tiếp công suất.' : 'Bấm dòng ghi trên tem thùng, ví dụ GV32.'} Có thể bấm thẳng vào chỗ trống trong mô hình 3D.</p>}

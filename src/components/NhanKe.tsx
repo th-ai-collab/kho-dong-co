@@ -9,12 +9,17 @@ function NetDem({ n }: { n: number }) {
   return <svg className="net" width={o * 20} height={20} viewBox={`0 0 ${o * 20} 20`} aria-hidden="true">{Array.from({ length: o }, (_, i) => <path key={i} transform={`translate(${i * 20})`} d={NET.slice(0, n - i * 5).join('')} />)}</svg>;
 }
 
-type Props = { pallet: Pallet; tang: number; sku?: string | null; onSku?: (sku: string) => void };
+type Props = {
+  pallet: Pallet;
+  /** Tầng của pallet, chỉ truyền khi cần hiện đủ nhãn để chép lên thanh kệ: thêm nhãn V và mũi tên. */
+  ghiTang?: number;
+  sku?: string | null; onSku?: (sku: string) => void;
+};
 
-/** Nhãn trên thanh kệ cam, cùng cách ghi với kho: dòng - công suất - tỉ số và nét đếm, nhãn V, mũi tên chỉ pallet. */
-export function NhanKe({ pallet, tang, sku, onSku }: Props) {
+/** Nhãn trên thanh kệ cam, cùng cách ghi với kho: dòng - công suất - tỉ số và nét đếm. */
+export function NhanKe({ pallet, ghiTang, sku, onSku }: Props) {
   // Pallet tầng 1 nằm dưới đất nên nhãn ghi ở thanh phía trên nó, mũi tên chỉ xuống.
-  const duoi = tang === 1;
+  const duoi = ghiTang === 1;
   return (
     <div className="nhan">
       <div className="nhom">
@@ -30,7 +35,7 @@ export function NhanKe({ pallet, tang, sku, onSku }: Props) {
           </section>
         ))}
       </div>
-      <div className="v" role="img" aria-label={`${pallet.v || 'Chưa ghi V1, V2'}, pallet ${duoi ? 'dưới' : 'trên'} thanh này`}><b>{pallet.v && `(${pallet.v})`}</b><i>{duoi ? '↓' : '↑'}</i></div>
+      {ghiTang && <div className="v" role="img" aria-label={`${pallet.v || 'Chưa ghi V1, V2'}, pallet ${duoi ? 'dưới' : 'trên'} thanh này`}><b>{pallet.v && `(${pallet.v})`}</b><i>{duoi ? '↓' : '↑'}</i></div>}
     </div>
   );
 }

@@ -104,7 +104,7 @@ export function Admin(p: Props) {
           {muc === 'xep' && <>
             <h2 style={{ marginTop: 0 }}>Xếp pallet</h2>
             {hang && chon ? <>
-              <NhanKe pallet={hang} tang={soDo(kho.layout).slot[chon]!.tang} />
+              <NhanKe pallet={hang} />
               <p>Đang ở <b>{chon}</b>. Bấm vào chỗ trống để chuyển tới{nhomPallet(hang).some((n) => kho.khu[n]) ? ', chỗ viền xanh là đúng khu' : ''}.</p>
               <button id="boChon" onClick={() => setChon(null)}>Bỏ chọn</button>
             </> : <p className="mut">Dùng chuột kéo pallet sang chỗ trống, hoặc bấm vào pallet rồi bấm vào chỗ trống. Đây là cập nhật sổ, nhớ dời hàng thật theo.</p>}

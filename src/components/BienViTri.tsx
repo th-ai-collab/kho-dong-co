@@ -2,9 +2,9 @@ import type { Kho } from '../data/types';
 import { pallet, tongPallet } from '../lib/kho';
 import { moTa, oSo, type Slot } from '../lib/soDo';
 
-/** Biển vàng chỉ chỗ cần tới, kèm hình nhìn thẳng vào ô kệ: trụ xanh, thanh cam, thùng gỗ như kho thật. */
+/** Biển vàng chỉ kệ, ô, tầng cần tới. Pallet nào trong ô thì xem chỗ tô vàng trên hình nhìn thẳng vào ô kệ: trụ xanh, thanh cam, thùng gỗ như kho thật. */
 export function BienViTri({ kho, slot }: { kho: Kho; slot: Slot }) {
-  const phan = [['Kệ', slot.ke], ['Ô', oSo(slot.o)], ['Tầng', slot.tang], ['Bên', slot.ben === 'T' ? 'Trái' : 'Phải']];
+  const phan = [['Kệ', slot.ke], ['Ô', oSo(slot.o)], ['Tầng', slot.tang]];
   const T = 30, cao = slot.soTang * T;
   return (
     <div className="bien" role="group" aria-label={`${slot.id}: ${moTa(slot)}`} data-loc={slot.id}>

@@ -34,7 +34,7 @@ export function ChiTiet(p: Props) {
       {nhanV.length > 1 && <div className="doan" id="locV" role="group" aria-label="Nhãn V">{nhanV.map((v) => <button key={v} aria-pressed={pal?.v === v} onClick={() => p.onXemCho(ds.find((s) => pallet(kho, s.id)!.v === v)!.id)}>{v || 'Không ghi V'}<small>{tongV(v)} cái</small></button>)}</div>}
       {slot && <>
         <BienViTri kho={kho} slot={slot} />
-        {pal && <NhanKe pallet={pal} tang={slot.tang} sku={sku} onSku={p.onChonMa} />}
+        {pal && <NhanKe pallet={pal} sku={sku} onSku={p.onChonMa} />}
         <p className="mut">{hang && `Nhập ${ngay(hang.in)}. `}Cách bàn kho khoảng {slot.met} m.</p>
       </>}
       {slot && hang ? <FormLay key={slot.id + sku} coSan={hang.qty} onLay={(n) => p.onLay(slot.id, hang.sku, n)} bao={bao} />
