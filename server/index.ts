@@ -35,7 +35,7 @@ const LENH: Record<string, (b: any) => TraLoi> = {
   lay: kho.lay, nhap: kho.nhap, chuyen: kho.chuyen, 'kiem-ke': kho.kiemKe, 'hoan-tac': kho.hoanTac, ma: kho.luuMa
 };
 /* Lệnh quản trị: cần vé nhận được sau khi nhập đúng mật khẩu. Vé hết hạn sau 12 giờ hoặc khi tắt app. */
-const LENH_ADMIN: Record<string, (b: any) => TraLoi> = { layout: kho.datLayout, khu: kho.datKhu, 'xoa-mau': kho.xoaMau };
+const LENH_ADMIN: Record<string, (b: any) => TraLoi> = { layout: kho.datLayout, hang: kho.datHang, khu: kho.datKhu, 'xoa-mau': kho.xoaMau };
 const ve = new Map<string, number>();
 let sai = 0, khoaDen = 0;
 function phatVe() { const v = randomBytes(24).toString('hex'); ve.set(v, Date.now() + 12 * 3600_000); return { ve: v }; }

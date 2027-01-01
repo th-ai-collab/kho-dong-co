@@ -185,6 +185,21 @@ export function moKho(file: string, banDau?: BanDau) {
       chay('INSERT INTO motors VALUES(?,?,?) ON CONFLICT(sku) DO UPDATE SET mota=excluded.mota, toithieu=excluded.toithieu', sku, chu(b.desc, 80) || null, b.min ? nguyen(b.min, 0, 'Mức tối thiểu') : null);
     }),
 
+    /** Ghi lại toàn bộ hàng ở một vị trí, trống hay đang có hàng đều được. `cu` là hàng người dùng đang thấy, lệch thì từ chối. */
+    datHang: (b: Dong) => giaoDich(() => {
+      const loc = cho(b.loc), p = pallet(loc), doc2 = (x: unknown) => { if (!Array.isArray(x) || x.length > 50) throw new Loi('Danh sách hàng không hợp lệ.', 400); return x.map((h) => ({ sku: chuanMa(h?.sku), n: nguyen(h?.n, 1) })); };
+      const cu = doc2(b.cu), moi = doc2(b.hang), v = moi.length ? nhanV(b.v) : '';
+      khacMa(moi);
+      if (cu.length !== p.length || cu.some((x) => !p.some((h) => h.sku === x.sku && h.qty === x.n))) throw new Loi(`Hàng ở ${loc} vừa thay đổi. Xem lại rồi ghi tiếp.`);
+      for (const h of p) if (!moi.some((x) => x.sku === h.sku)) { datSo(loc, h.sku, 0); ghi(b.by, { k: 'Xếp hàng', sku: h.sku, n: -h.qty, loc, con: 0, v: h.v }); }
+      for (const { sku, n } of moi) {
+        const h = p.find((x) => x.sku === sku);
+        if (!h && !mot('SELECT 1 x FROM motors WHERE sku=?', sku)) throw new Loi(`Mã ${sku} chưa có trong danh mục.`);
+        if (h) datSo(loc, sku, n); else themHang(loc, sku, v, n, homNay());
+        if (n !== (h?.qty ?? 0)) ghi(b.by, { k: 'Xếp hàng', sku, n: n - (h?.qty ?? 0), loc, con: n, v });
+      }
+      chay('UPDATE hang SET v=? WHERE loc=?', v, loc);
+    }),
     /** Lưu bố trí kệ. Kệ di chuyển thì hàng đi theo kệ; không cho bỏ chỗ đang có hàng. */
     datLayout: (b: Dong) => giaoDich(() => {
       if (!Array.isArray(b.ke) || !b.ke.length || b.ke.length > 26) throw new Loi('Kho cần từ 1 đến 26 kệ.', 400);

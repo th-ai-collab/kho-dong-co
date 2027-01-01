@@ -31,10 +31,10 @@ Bấm nút bên phải ô tên ở đầu trang. Lần đầu mở ngay trên m�
 
 - **Bố trí kệ**: kéo, xoay, thêm, xoá kệ trên mặt bằng. Hàng đi theo kệ. Kệ còn hàng thì chưa xoá được. Lưu xong app tự tính lại đường đi.
 - **Khu hàng**: chọn các tầng kệ cho từng nhóm (GH28, GV50...). Khi nhập hàng, app gợi ý chỗ trống trong khu này trước.
-- **Xếp pallet**: kéo pallet sang chỗ trống, xem các pallet nằm sai khu.
+- **Xếp hàng**: bấm vào một vị trí trên kệ rồi ghi số lượng từng tỉ số ở đó, không cần tạo pallet. Kéo hàng sang chỗ trống để chuyển, xem hàng nằm sai khu.
 
 Quên mật khẩu: tắt app, chạy `npm run xoa-mat-khau`, mở lại rồi đặt mật khẩu mới.
-Mật khẩu chỉ khoá phần bố trí kệ, khu hàng và xoá dữ liệu mẫu. Lấy, nhập, chuyển, kiểm kê thì ai mở app cũng làm được.
+Mật khẩu chỉ khoá phần bố trí kệ, khu hàng, ghi hàng theo vị trí và xoá dữ liệu mẫu. Lấy, nhập, chuyển, kiểm kê thì ai mở app cũng làm được.
 Kệ mới cần tem: `python3 scripts/tao_tem.py D 4 3` (tên kệ, số ô, số tầng).
 
 ## Quy tắc tồn kho

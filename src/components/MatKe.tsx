@@ -51,7 +51,7 @@ export function MatKe({ kho, nhom, khu, onKhu, chon, onCho, onKeo }: Props) {
     const lop = ['cho', h ? 'co' : '', nhom && h?.hang.some((x) => nhomCua(x.sku) === nhom) ? 'dam' : '', h && !palletDungKhu(kho, h, s) ? 'lac' : '', id === nguon ? 'chon' : '', !h && palNguon?.hang.some((x) => kho.khu[nhomCua(x.sku)]) && palletDungKhu(kho, palNguon, s) ? 'hop' : ''].filter(Boolean).join(' ');
     const ten = `${id}: ${h ? h.hang.map((x) => `${x.sku} ${x.qty} cái`).join(', ') : 'trống'}`;
     return onCho
-      ? <button key={id} className={lop} data-cho={id} title={ten} aria-label={ten} onPointerDown={nam(id)} onClick={() => { if (!vuaKeo.current) onCho(id); }}>{n}</button>
+      ? <button key={id} className={lop} data-cho={id} title={ten} aria-label={ten} onPointerDown={nam(id)} onClick={() => { if (!vuaKeo.current) onCho(id); }}>{n ?? <span className="mut">+</span>}</button>
       : <span key={id} className={lop}>{n}</span>;
   };
   return (

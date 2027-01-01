@@ -56,6 +56,18 @@ test('kiểm kê cả pallet và sửa nhãn V', () => {
   k.kiemKe({ loc: 'A-01-1T', v: 'V2', hang: [{ sku: 'X', n: 3 }, { sku: 'Y', n: 0 }] });
   assert.deepEqual(p(k, 'A-01-1T'), { v: 'V2', hang: [{ sku: 'X', qty: 3, in: '2026-01-01' }] });
 });
+test('quản trị ghi hàng vào một vị trí: chỗ trống, sửa số, bỏ mã, và chặn khi số đã đổi', () => {
+  const k = mo();
+  k.datHang({ loc: 'A-02-1T', v: 'V2', cu: [], hang: [{ sku: 'X', n: 4 }, { sku: 'Y', n: 1 }] });
+  assert.deepEqual([p(k, 'A-02-1T').v, p(k, 'A-02-1T').hang.map((h: any) => [h.sku, h.qty])], ['V2', [['X', 4], ['Y', 1]]]);
+  const cu = [{ sku: 'X', n: 5 }, { sku: 'Y', n: 1 }];
+  k.datHang({ loc: 'A-01-1T', v: 'V1', cu, hang: [{ sku: 'X', n: 6 }] });
+  assert.deepEqual(p(k, 'A-01-1T').hang, [{ sku: 'X', qty: 6, in: '2026-01-01' }]);
+  assert.throws(() => k.datHang({ loc: 'A-01-1T', v: 'V1', cu, hang: [] }), /vừa thay đổi/);
+  assert.throws(() => k.datHang({ loc: 'A-03-1T', v: '', cu: [], hang: [{ sku: 'LA', n: 1 }] }), /LA chưa có/);
+  k.datHang({ loc: 'A-01-1T', v: 'V1', cu: [{ sku: 'X', n: 6 }], hang: [] });
+  assert.equal(p(k, 'A-01-1T'), null);
+});
 test('mở dữ liệu bản cũ: giữ đủ hàng và lịch sử, có bản chép trước khi đổi', () => {
   const thu = mkdtempSync(join(tmpdir(), 'kho-')), f = join(thu, 'kho.db'), cu = new DatabaseSync(f);
   cu.exec(`CREATE TABLE motors(sku TEXT PRIMARY KEY, mota TEXT, toithieu INTEGER) STRICT; INSERT INTO motors VALUES('X',NULL,NULL);

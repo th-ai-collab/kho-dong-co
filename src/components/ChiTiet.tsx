@@ -6,7 +6,7 @@ import { BienViTri } from './BienViTri';
 import { ChonV } from './ChonV';
 import { Icon } from './Icon';
 import { NhanKe } from './NhanKe';
-import { OSo } from './NhapHang';
+import { OSo } from './GhiTiSo';
 import { ngay } from '../lib/ngay';
 import { gomNhan, tachMa, tenMa } from '../lib/ma';
 
