@@ -73,7 +73,7 @@ nav em{font-style:normal;position:absolute;left:55%;top:-3px;min-width:20px;padd
 .dem{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.dem>div{display:flex;align-items:center;gap:6px}.dem label{flex:0 0 46px;margin:0;font-size:17px}.dem input{flex:1;text-align:center;padding:0 2px;font-weight:700}.dem button{flex:0 0 44px;padding:0;font-size:20px}.dem .co input{border:2px solid var(--blue);background:var(--soft)}
 .dock{position:sticky;bottom:-20px;z-index:2;display:flex;gap:10px;margin:12px -16px 0;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line)}
 .dock .go{flex:1;width:auto;display:flex;align-items:center;justify-content:center;gap:8px}.dock button{min-height:52px}
-.lay{gap:8px}.lay .qty{flex:1.2;gap:4px;margin:0}.lay .qty button{flex:0 0 44px}.lay .qty input{min-height:52px;padding:0 2px}.lay .go{padding:0 8px}
+.lay{gap:8px;flex-wrap:wrap}.lay .qty{flex:1.2 0 160px;gap:4px;margin:0}.lay .qty button{flex:0 0 44px}.lay .qty input{min-height:52px;padding:0 2px}.lay .go{flex:1 0 110px;padding:0 8px}
 #toast{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 64px);left:calc(50% + clamp(155px,17vw,210px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 10px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;width:max-content;max-width:min(440px,calc(100vw - 32px));box-shadow:0 6px 20px #0004}
 #nguoi{display:flex;gap:8px}#qt{width:44px;padding:0;display:grid;place-items:center;background:#ffffff26;border:0;color:#fff}#qt[aria-pressed=true]{background:#fff;color:#12408f}
 #mat{position:relative;display:grid}#mat #cams{display:none}#xem3D{position:absolute;right:12px;bottom:12px}
