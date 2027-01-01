@@ -100,7 +100,7 @@ test('bố trí kệ: hàng đi theo kệ, không bỏ được chỗ còn hàng
   assert.throws(() => doi((x) => (x[0].goc = 90, x)), /ngoài kho/);
   k.chuyen({ loc: 'C-01-1T', to: 'A-12-1P' });
   k.datKhu({ nhom: 'GH28', khu: ['C1', 'A2'] });
-  const s = doi((x) => [...x.filter((r) => r.ma !== 'C'), { ma: 'D', x: -8, z: -8, goc: 90, o: 2, tang: 2 }]);
+  const s = doi((x) => [...x.filter((r) => r.ma !== 'C'), { ma: 'D', x: -8, z: 7, goc: 90, o: 2, tang: 2 }]);
   assert.deepEqual(s.layout.ke.map((r) => r.ma), ['A', 'B', 'D']);
   assert.deepEqual(s.khu, { GH28: ['A2'] });
   k.nhap({ loc: 'D-02-2P', v: '', hang: [{ sku: 'X', n: 1 }] });
@@ -108,7 +108,7 @@ test('bố trí kệ: hàng đi theo kệ, không bỏ được chỗ còn hàng
   assert.throws(() => k.datKhu({ nhom: 'GH28', khu: ['Z1'] }), /không hợp lệ/);
 });
 test('đường đi giống cũ ở bố trí gốc, và vòng qua kệ khi bị chắn', () => {
-  const { slot } = soDo(LAYOUT_DAU), a = slot['A-01-1T']!, c = slot['C-12-3P']!;
+  const { slot } = soDo(LAYOUT_DAU), a = slot['C-01-1T']!, c = slot['A-12-3P']!;
   assert.ok(Math.abs(a.x + 14) < 0.11 && Math.abs(a.met - 7) <= 1 && Math.abs(c.met - 54) <= 1, `${a.x} ${a.met} ${c.met}`);
   for (const l of [LAYOUT_DAU, { ...LAYOUT_DAU, ke: [{ ma: 'A', x: -12, z: 2, goc: 90, o: 5, tang: 1 }, { ma: 'B', x: 5, z: -4, goc: 180, o: 6, tang: 2 }, { ma: 'C', x: 16, z: 2, goc: 270, o: 6, tang: 2 }] }]) {
     assert.deepEqual(kiemLayout(l), []);

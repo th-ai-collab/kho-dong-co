@@ -14,9 +14,10 @@ export const LAYOUT_DAU: Layout = {
   dai: 40,
   rong: 25,
   ban: [-17.5, 10.5],
+  // Từ trong ra cửa: A, B, C.
   ke: [
-    { ma: 'A', x: 1.5, z: 6, goc: 0, o: 12, tang: 3 },
+    { ma: 'A', x: 1.5, z: -9, goc: 0, o: 12, tang: 3 },
     { ma: 'B', x: 1.5, z: -1.5, goc: 0, o: 12, tang: 3 },
-    { ma: 'C', x: 1.5, z: -9, goc: 0, o: 12, tang: 3 },
+    { ma: 'C', x: 1.5, z: 6, goc: 0, o: 12, tang: 3 },
   ],
 };
