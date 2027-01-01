@@ -4,7 +4,7 @@ import type { Layout } from '../data/types';
 import { soDo, type Slot } from '../lib/soDo';
 import { hop } from './hinh';
 
-/** Khối cam ở chỗ được chọn và đường đi từ bàn kho. */
+/** Khối vàng ở chỗ được chọn và đường đi từ bàn kho. */
 export function DuongDi({ layout, slot, mau }: { layout: Layout; slot: Slot; mau: string }) {
   const khoi = useMemo(() => hop(1.28, 1.45, 1.25), []);
   const canh = useMemo(() => new T.EdgesGeometry(khoi), [khoi]);
@@ -12,7 +12,7 @@ export function DuongDi({ layout, slot, mau }: { layout: Layout; slot: Slot; mau
   return (
     <>
       <group position={[slot.x, slot.y + 0.72, slot.z]} rotation-y={xoayY}>
-        <mesh geometry={khoi} renderOrder={5}><meshBasicMaterial color={mau} transparent opacity={0.38} depthTest={false} depthWrite={false} /></mesh>
+        <mesh geometry={khoi} renderOrder={5}><meshBasicMaterial color={mau} transparent opacity={0.42} depthTest={false} depthWrite={false} /></mesh>
         <lineSegments geometry={canh} renderOrder={6}><lineBasicMaterial color={mau} depthTest={false} transparent /></lineSegments>
       </group>
       {diem.slice(1).map(([c, d], i) => {

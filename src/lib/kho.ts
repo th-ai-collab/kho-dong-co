@@ -1,18 +1,22 @@
 import { khuCua, soDo, type Slot } from './soDo';
-import type { Kho, Pallet } from '../data/types';
+import type { Hang, Kho, Pallet } from '../data/types';
 import { docMa, nhomCua, soMa } from './ma';
 
 export const pallet = (k: Kho, id?: string | null): Pallet | null => (id && k.pallets[id]) || null;
 
+export const hangO = (k: Kho, id: string | null | undefined, sku: string | null): Hang | undefined => pallet(k, id)?.hang.find((h) => h.sku === sku);
+export const tongPallet = (p: Pallet) => p.hang.reduce((n, h) => n + h.qty, 0);
+
 /** Các chỗ có mã này: nhập trước lấy trước, cùng ngày thì chỗ gần hơn. */
 export const viTriCua = (k: Kho, sku: string) =>
-  soDo(k.layout).slots.filter((s) => pallet(k, s.id)?.sku === sku).sort(
-    (a, b) => pallet(k, a.id)!.in.localeCompare(pallet(k, b.id)!.in) || a.met - b.met,
+  soDo(k.layout).slots.filter((s) => hangO(k, s.id, sku)).sort(
+    (a, b) => hangO(k, a.id, sku)!.in.localeCompare(hangO(k, b.id, sku)!.in) || a.met - b.met,
   );
 /** Tổng số trong kho của một mã. */
-export const tongTon = (k: Kho, sku: string) => Object.keys(k.pallets).reduce((n, id) => (k.pallets[id].sku === sku ? n + k.pallets[id].qty : n), 0);
+export const tongTon = (k: Kho, sku: string) => Object.keys(k.pallets).reduce((n, id) => n + (hangO(k, id, sku)?.qty ?? 0), 0);
 /** Chỗ này có đúng khu admin quy định cho mã không. Nhóm chưa chia khu thì chỗ nào cũng đúng. */
 export const dungKhu = (k: Kho, sku: string, s: { ke: string; tang: number }) => { const khu = k.khu[nhomCua(sku)]; return !khu || khu.includes(khuCua(s)); };
+export const palletDungKhu = (k: Kho, p: Pallet, s: { ke: string; tang: number }) => p.hang.every((h) => dungKhu(k, h.sku, s));
 /** Chỗ trống, đúng khu của mã xếp trước, rồi tới gần bàn kho. */
 export const choTrong = (k: Kho, sku?: string) =>
   soDo(k.layout).slots.filter((s) => !pallet(k, s.id)).sort((a, b) => (sku ? +dungKhu(k, sku, b) - +dungKhu(k, sku, a) : 0) || a.met - b.met || a.tang - b.tang);
@@ -27,7 +31,7 @@ export function timKiem(k: Kho, chu: string): KetQua[] {
   const ma = chu.toUpperCase().replace(/\s/g, '').match(/^([A-Z])-?(\d{1,2})-?(\d)([TP])$/);
   const slot = ma && soDo(k.layout).slot[`${ma[1]}-${ma[2].padStart(2, '0')}-${ma[3]}${ma[4]}`];
   if (slot) return [{ slot }];
-  const tu = chuan(chu).split(/\s+/).filter(Boolean);
+  const tu = chuan(chu).split(/[\s-]+/).filter(Boolean);
   const kq: { sku: string; ton: number; diem: number }[] = [];
   for (const m of Object.values(k.motors)) {
     const f = chuan(m.sku), p = docMa(m.sku), dong = p.dong.toLowerCase();
@@ -37,5 +41,7 @@ export function timKiem(k: Kho, chu: string): KetQua[] {
     const d = tu.map((t) => (w.includes(t) || f === t ? 3 : f.includes(t) || w.some((x) => x.startsWith(t) || (isNaN(+t) && x.includes(t))) ? 1 : 0));
     if (d.every(Boolean)) kq.push({ sku: m.sku, ton: tongTon(k, m.sku), diem: d.reduce((a: number, b) => a + b, 0) });
   }
-  return kq.sort((a, b) => b.diem - a.diem || +(b.ton > 0) - +(a.ton > 0) || soMa(a.sku, b.sku));
+  // Gõ đủ và khớp hẳn (gv32-1,5-10) thì bỏ các mã chỉ khớp một phần (gv32-1,5-100).
+  const khop = tu.length > 1 ? kq.filter((x) => x.diem === tu.length * 3) : [];
+  return (khop.length ? khop : kq).sort((a, b) => b.diem - a.diem || +(b.ton > 0) - +(a.ton > 0) || soMa(a.sku, b.sku));
 }

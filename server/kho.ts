@@ -1,9 +1,10 @@
+import { rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { LAYOUT_DAU } from '../src/config.ts';
 import { khuCua, kiemLayout, soDo } from '../src/lib/soDo.ts';
 import { homNay } from '../src/lib/ngay.ts';
-import type { Ke, Kho, Khu, Layout, Motor, Pallet, SuKien, TraLoi } from '../src/data/types.ts';
+import { NHAN_V, type Ke, type Kho, type Khu, type Layout, type Motor, type NhanV, type Pallet, type SuKien, type TraLoi } from '../src/data/types.ts';
 
 /** Lỗi có thể hiện thẳng cho người dùng. */
 export class Loi extends Error {
@@ -16,9 +17,9 @@ export type BanDau = { mau: boolean; pallets: Record<string, Pallet>; motors: Mo
 // Cột log.don: số đơn của các dòng “Xuất đơn” ghi từ bản cũ còn tính năng đơn hàng. Chỉ đọc, không ghi mới.
 const BANG = `
 CREATE TABLE IF NOT EXISTS motors(sku TEXT PRIMARY KEY, mota TEXT, toithieu INTEGER) STRICT;
-CREATE TABLE IF NOT EXISTS pallets(loc TEXT PRIMARY KEY, sku TEXT NOT NULL, qty INTEGER NOT NULL CHECK(qty > 0), ngay TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS hang(loc TEXT NOT NULL, sku TEXT NOT NULL, v TEXT NOT NULL DEFAULT '', qty INTEGER NOT NULL CHECK(qty > 0), ngay TEXT NOT NULL, PRIMARY KEY(loc, sku)) STRICT;
 CREATE TABLE IF NOT EXISTS log(id INTEGER PRIMARY KEY, t TEXT NOT NULL, nguoi TEXT NOT NULL, k TEXT NOT NULL, sku TEXT NOT NULL, n INTEGER NOT NULL,
-  loc TEXT NOT NULL, den TEXT, con INTEGER NOT NULL, don TEXT, ngay TEXT, dahoan INTEGER NOT NULL DEFAULT 0) STRICT;
+  loc TEXT NOT NULL, den TEXT, con INTEGER NOT NULL, don TEXT, ngay TEXT, dahoan INTEGER NOT NULL DEFAULT 0, v TEXT NOT NULL DEFAULT '') STRICT;
 CREATE TABLE IF NOT EXISTS meta(khoa TEXT PRIMARY KEY, gt TEXT) STRICT;`;
 
 type Dong = Record<string, any>;
@@ -34,10 +35,28 @@ export const chuanMa = (v: unknown) => {
   return s;
 };
 
+const nhanV = (v: unknown): NhanV => { const s = chu(v, 5).toUpperCase() as NhanV; if (!NHAN_V.includes(s)) throw new Loi('Nhãn chỉ nhận V1, V2 hoặc để trống.', 400); return s; };
+const danhSach = (v: unknown): Dong[] => { if (!Array.isArray(v) || !v.length || v.length > 50) throw new Loi('Cần từ 1 đến 50 mã.', 400); return v; };
+const khacMa = (ds: { sku: string }[]) => { if (new Set(ds.map((x) => x.sku)).size !== ds.length) throw new Loi('Một mã bị ghi hai lần.', 400); };
+
+/** Dữ liệu bản cũ (mỗi chỗ chỉ một mã): chép riêng một bản rồi đổi sang bảng hang. */
+function nangCap(db: DatabaseSync, file: string) {
+  if (db.prepare("SELECT 1 x FROM sqlite_master WHERE type='table' AND name='pallets'").get()) {
+    if (file !== ':memory:') {
+      const ban = file.replace(/(\.db)?$/, '-truoc-nang-cap.db');
+      rmSync(ban, { force: true });
+      db.prepare('VACUUM INTO ?').run(ban);
+    }
+    db.exec("BEGIN IMMEDIATE; INSERT INTO hang(loc,sku,v,qty,ngay) SELECT loc,sku,'',qty,ngay FROM pallets; DROP TABLE pallets; COMMIT");
+  }
+  if (!db.prepare("SELECT 1 x FROM pragma_table_info('log') WHERE name='v'").get()) db.exec("ALTER TABLE log ADD COLUMN v TEXT NOT NULL DEFAULT ''");
+}
+
 /** Mọi thay đổi tồn kho đi qua đây, mỗi thao tác là một giao dịch: xong hết hoặc không đổi gì. */
 export function moKho(file: string, banDau?: BanDau) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;' + BANG);
+  nangCap(db, file);
   const mot = (sql: string, ...p: any[]) => db.prepare(sql).get(...p) as Dong | undefined;
   const nhieu = (sql: string, ...p: any[]) => db.prepare(sql).all(...p) as Dong[];
   const chay = (sql: string, ...p: any[]) => db.prepare(sql).run(...p);
@@ -51,20 +70,25 @@ export function moKho(file: string, banDau?: BanDau) {
   let phienBan = Date.now();
   let nghe: (k: Kho) => void = () => {};
 
-  const pallet = (loc: string) => mot('SELECT * FROM pallets WHERE loc=?', loc);
-  const ghi = (nguoi: unknown, e: { k: string; sku: string; n: number; loc: string; den?: string; con: number; ngay?: string }) =>
-    Number(chay('INSERT INTO log(t,nguoi,k,sku,n,loc,den,con,ngay) VALUES(?,?,?,?,?,?,?,?,?)', new Date().toISOString(), chu(nguoi, 40), e.k, e.sku, e.n, e.loc, e.den ?? null, e.con, e.ngay ?? null).lastInsertRowid);
-  const datSo = (loc: string, qty: number) => (qty ? chay('UPDATE pallets SET qty=? WHERE loc=?', qty, loc) : chay('DELETE FROM pallets WHERE loc=?', loc));
+  /** Các mã trên một pallet; rỗng là chỗ trống. Mọi dòng của một pallet có cùng nhãn v. */
+  const pallet = (loc: string) => nhieu('SELECT * FROM hang WHERE loc=? ORDER BY rowid', loc);
+  const dongHang = (loc: string, sku: string) => mot('SELECT * FROM hang WHERE loc=? AND sku=?', loc, sku);
+  const ghi = (nguoi: unknown, e: { k: string; sku: string; n: number; loc: string; den?: string; con: number; ngay?: string; v: string }) =>
+    Number(chay('INSERT INTO log(t,nguoi,k,sku,n,loc,den,con,ngay,v) VALUES(?,?,?,?,?,?,?,?,?,?)', new Date().toISOString(), chu(nguoi, 40), e.k, e.sku, e.n, e.loc, e.den ?? null, e.con, e.ngay ?? null, e.v).lastInsertRowid);
+  const datSo = (loc: string, sku: string, qty: number) => (qty ? chay('UPDATE hang SET qty=? WHERE loc=? AND sku=?', qty, loc, sku) : chay('DELETE FROM hang WHERE loc=? AND sku=?', loc, sku));
+  const themHang = (loc: string, sku: string, v: string, qty: number, ngay: string) => chay('INSERT INTO hang VALUES(?,?,?,?,?)', loc, sku, v, qty, ngay);
   const cho = (v: unknown) => { const s = chu(v).toUpperCase(); if (!Object.hasOwn(soDo(layout()).slot, s)) throw new Loi(`Không có vị trí ${s || 'trống'}.`, 400); return s; };
-  const canPallet = (loc: string) => { const p = pallet(loc); if (!p) throw new Loi(`Chỗ ${loc} đang trống.`); return p; };
-  const canTrong = (loc: string) => { if (pallet(loc)) throw new Loi(`Chỗ ${loc} vừa có hàng, chọn chỗ khác.`); };
+  const canPallet = (loc: string) => { const p = pallet(loc); if (!p.length) throw new Loi(`Chỗ ${loc} đang trống.`); return p; };
+  const canTrong = (loc: string) => { if (pallet(loc).length) throw new Loi(`Chỗ ${loc} vừa có hàng, chọn chỗ khác.`); };
   const docLog = (toiDa: number) => nhieu('SELECT * FROM log ORDER BY id DESC LIMIT ?', toiDa).map((e): SuKien => ({
-    id: e.id, t: e.t, by: e.nguoi, k: e.k, sku: e.sku, n: e.n, loc: e.loc, left: e.con, ...(e.den && { to: e.den }), ...(e.don && { don: e.don }),
+    id: e.id, t: e.t, by: e.nguoi, k: e.k, sku: e.sku, n: e.n, loc: e.loc, left: e.con, ...(e.den && { to: e.den }), ...(e.don && { don: e.don }), ...(e.v && { v: e.v }),
   }));
   function doc(): Kho {
+    const pallets: Record<string, Pallet> = {};
+    for (const h of nhieu('SELECT * FROM hang ORDER BY rowid')) (pallets[h.loc] ??= { v: h.v, hang: [] }).hang.push({ sku: h.sku, qty: h.qty, in: h.ngay });
     return {
       phienBan,
-      pallets: Object.fromEntries(nhieu('SELECT * FROM pallets').map((p) => [p.loc, { sku: p.sku, qty: p.qty, in: p.ngay }])),
+      pallets,
       motors: Object.fromEntries(nhieu('SELECT * FROM motors').map((m) => [m.sku, { sku: m.sku, ...(m.mota && { desc: m.mota }), ...(m.toithieu && { min: m.toithieu }) }])),
       log: docLog(500),
       mau: docMeta('mau') === '1',
@@ -86,7 +110,7 @@ export function moKho(file: string, banDau?: BanDau) {
   if (banDau && !mot('SELECT 1 x FROM meta')) giaoDich(() => {
     chay("INSERT INTO meta VALUES('mau',?)", banDau.mau ? '1' : '0');
     for (const m of banDau.motors) chay('INSERT INTO motors VALUES(?,?,?)', m.sku, m.desc ?? null, m.min ?? null);
-    for (const [loc, p] of Object.entries(banDau.pallets)) chay('INSERT INTO pallets VALUES(?,?,?,?)', loc, p.sku, p.qty, p.in);
+    for (const [loc, p] of Object.entries(banDau.pallets)) for (const h of p.hang) themHang(loc, h.sku, p.v, h.qty, h.in);
     for (const e of banDau.log) chay('INSERT INTO log(t,nguoi,k,sku,n,loc,den,con,dahoan) VALUES(?,?,?,?,?,?,?,?,1)', e.t, e.by, e.k, e.sku, e.n, e.loc, e.to ?? null, e.left);
   });
 
@@ -96,44 +120,63 @@ export function moKho(file: string, banDau?: BanDau) {
     saoLuu: (den: string) => chay('VACUUM INTO ?', den),
     dong: () => db.close(),
 
+    /** Lấy một mã khỏi pallet; các mã khác trên pallet giữ nguyên. */
     lay: (b: Dong) => giaoDich(() => {
-      const loc = cho(b.loc), n = nguyen(b.n, 1), p = canPallet(loc);
-      if (n > p.qty) throw new Loi(`Chỗ ${loc} chỉ còn ${p.qty} cái.`);
-      datSo(loc, p.qty - n);
-      return { logId: ghi(b.by, { k: 'Lấy', sku: p.sku, n: -n, loc, con: p.qty - n, ngay: p.ngay }) };
-    }),
-    nhap: (b: Dong) => giaoDich(() => {
       const loc = cho(b.loc), n = nguyen(b.n, 1), sku = chuanMa(b.sku);
-      if (!mot('SELECT 1 x FROM motors WHERE sku=?', sku)) throw new Loi('Mã này chưa có trong danh mục. Thêm ở phía dưới.');
-      canTrong(loc);
-      chay('INSERT INTO pallets VALUES(?,?,?,?)', loc, sku, n, homNay());
-      return { logId: ghi(b.by, { k: 'Nhập', sku, n, loc, con: n }) };
+      canPallet(loc);
+      const h = dongHang(loc, sku);
+      if (!h) throw new Loi(`Chỗ ${loc} không còn mã ${sku}.`);
+      if (n > h.qty) throw new Loi(`Chỗ ${loc} chỉ còn ${h.qty} cái ${sku}.`);
+      datSo(loc, sku, h.qty - n);
+      return { logIds: [ghi(b.by, { k: 'Lấy', sku, n: -n, loc, con: h.qty - n, ngay: h.ngay, v: h.v })] };
+    }),
+    /** Cất một hoặc nhiều mã lên một pallet: chỗ trống, hoặc pallet đang có hàng cùng nhãn V. */
+    nhap: (b: Dong) => giaoDich(() => {
+      const loc = cho(b.loc), v = nhanV(b.v), ds = danhSach(b.hang).map((x) => ({ sku: chuanMa(x?.sku), n: nguyen(x?.n, 1) })), p = pallet(loc);
+      khacMa(ds);
+      if (b.trong) canTrong(loc); // người cất tưởng chỗ này trống
+      if (p.length && p[0].v !== v) throw new Loi(`Pallet ở ${loc} ${p[0].v ? 'là ' + p[0].v : 'chưa ghi V1, V2'}. Chọn đúng nhãn hoặc cất chỗ khác.`);
+      return { logIds: ds.map(({ sku, n }) => {
+        if (!mot('SELECT 1 x FROM motors WHERE sku=?', sku)) throw new Loi(`Mã ${sku} chưa có trong danh mục. Thêm ở phía dưới.`);
+        const h = dongHang(loc, sku), con = (h?.qty ?? 0) + n;
+        // Thêm vào mã đang có thì giữ ngày nhập cũ, để hàng cũ vẫn được lấy trước.
+        if (h) datSo(loc, sku, con); else themHang(loc, sku, v, n, homNay());
+        return ghi(b.by, { k: 'Nhập', sku, n, loc, con, v });
+      }) };
     }),
     chuyen: (b: Dong) => giaoDich(() => {
       const loc = cho(b.loc), den = cho(b.to), p = canPallet(loc);
       canTrong(den);
-      chay('UPDATE pallets SET loc=? WHERE loc=?', den, loc);
-      ghi(b.by, { k: 'Chuyển', sku: p.sku, n: 0, loc, den, con: p.qty });
+      chay('UPDATE hang SET loc=? WHERE loc=?', den, loc);
+      for (const h of p) ghi(b.by, { k: 'Chuyển', sku: h.sku, n: 0, loc, den, con: h.qty, v: h.v });
     }),
+    /** Kiểm kê cả pallet: số đếm của mọi mã trên pallet và nhãn V. */
     kiemKe: (b: Dong) => giaoDich(() => {
-      const loc = cho(b.loc), n = nguyen(b.n, 0, 'Số đếm'), p = canPallet(loc);
-      datSo(loc, n);
-      ghi(b.by, { k: 'Kiểm kê', sku: p.sku, n: n - p.qty, loc, con: n });
-    }),
-    /** Đảo lại một lần Lấy hoặc Nhập, mỗi lần chỉ đảo được một lần. */
-    hoanTac: (b: Dong) => giaoDich(() => {
-      const e = mot('SELECT * FROM log WHERE id=?', nguyen(b.id, 1, 'Mã lịch sử'));
-      if (!e || e.dahoan || !['Lấy', 'Nhập'].includes(e.k)) throw new Loi('Thao tác này không hoàn tác được nữa.');
-      const p = pallet(e.loc);
-      if (e.k === 'Lấy') {
-        if (p && p.sku !== e.sku) throw new Loi('Chỗ này đã có hàng khác, không hoàn tác được.');
-        if (p) datSo(e.loc, p.qty - e.n); else chay('INSERT INTO pallets VALUES(?,?,?,?)', e.loc, e.sku, -e.n, e.ngay);
-      } else {
-        if (p?.sku !== e.sku || p!.qty !== e.n) throw new Loi('Pallet đã thay đổi, không hoàn tác được.');
-        datSo(e.loc, 0);
+      const loc = cho(b.loc), v = nhanV(b.v), p = canPallet(loc), ds = danhSach(b.hang).map((x) => ({ sku: chuanMa(x?.sku), n: nguyen(x?.n, 0, 'Số đếm') }));
+      khacMa(ds);
+      if (ds.length !== p.length || ds.some((x) => !p.some((h) => h.sku === x.sku))) throw new Loi(`Hàng ở ${loc} vừa thay đổi. Xem lại rồi đếm tiếp.`);
+      chay('UPDATE hang SET v=? WHERE loc=?', v, loc);
+      for (const { sku, n } of ds) {
+        datSo(loc, sku, n);
+        ghi(b.by, { k: 'Kiểm kê', sku, n: n - p.find((h) => h.sku === sku)!.qty, loc, con: n, v });
       }
-      chay('UPDATE log SET dahoan=1 WHERE id=?', e.id);
-      ghi(b.by, { k: 'Hoàn tác', sku: e.sku, n: -e.n, loc: e.loc, con: pallet(e.loc)?.qty ?? 0 });
+    }),
+    /** Đảo lại một lần Lấy hoặc Nhập (có thể gồm nhiều mã), mỗi lần chỉ đảo được một lần. */
+    hoanTac: (b: Dong) => giaoDich(() => {
+      for (const id of danhSach(b.ids)) {
+        const e = mot('SELECT * FROM log WHERE id=?', nguyen(id, 1, 'Mã lịch sử'));
+        if (!e || e.dahoan || !['Lấy', 'Nhập'].includes(e.k)) throw new Loi('Thao tác này không hoàn tác được nữa.');
+        const h = dongHang(e.loc, e.sku), con = (h?.qty ?? 0) - e.n, nay = pallet(e.loc)[0];
+        if (e.k === 'Lấy') {
+          if (nay && nay.v !== e.v) throw new Loi('Chỗ này đã có hàng khác, không hoàn tác được.');
+          if (h) datSo(e.loc, e.sku, con); else themHang(e.loc, e.sku, e.v, con, e.ngay);
+        } else {
+          if (h?.qty !== e.con) throw new Loi('Pallet đã thay đổi, không hoàn tác được.');
+          datSo(e.loc, e.sku, con);
+        }
+        chay('UPDATE log SET dahoan=1 WHERE id=?', e.id);
+        ghi(b.by, { k: 'Hoàn tác', sku: e.sku, n: -e.n, loc: e.loc, con, v: e.v });
+      }
     }),
     luuMa: (b: Dong) => giaoDich(() => {
       const sku = chuanMa(b.sku);
@@ -156,7 +199,7 @@ export function moKho(file: string, banDau?: BanDau) {
       });
       const moi: Layout = { ...layout(), ke }, sai = kiemLayout(moi);
       if (sai.length) throw new Loi(sai.join(' '));
-      const con = soDo(moi).slot, mat = nhieu('SELECT loc FROM pallets').filter((p) => !con[p.loc]);
+      const con = soDo(moi).slot, mat = nhieu('SELECT DISTINCT loc FROM hang').filter((p) => !con[p.loc]);
       if (mat.length) throw new Loi(`Còn ${mat.length} pallet ở chỗ sắp bỏ (${mat.slice(0, 3).map((p) => p.loc).join(', ')}${mat.length > 3 ? '…' : ''}). Chuyển hàng đi trước.`);
       ghiMeta('layout', JSON.stringify(moi));
       const khuCon = new Set(soDo(moi).slots.map(khuCua)), khu: Khu = JSON.parse(docMeta('khu') ?? '{}');
@@ -183,7 +226,7 @@ export function moKho(file: string, banDau?: BanDau) {
     xoaMatKhau: () => chay("DELETE FROM meta WHERE khoa='matkhau'"),
     xoaMau: () => giaoDich(() => {
       if (docMeta('mau') !== '1') throw new Loi('Kho đang dùng số thật, không xoá được.');
-      db.exec("DELETE FROM pallets; DELETE FROM log; UPDATE motors SET toithieu=NULL; UPDATE meta SET gt='0' WHERE khoa='mau';");
+      db.exec("DELETE FROM hang; DELETE FROM log; UPDATE motors SET toithieu=NULL; UPDATE meta SET gt='0' WHERE khoa='mau';");
     }),
   };
 }

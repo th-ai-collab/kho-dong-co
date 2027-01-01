@@ -1,23 +1,23 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree, type ThreeEvent } from '@react-three/fiber';
 import * as T from 'three';
-import type { Kho } from '../data/types';
-import { pallet } from '../lib/kho';
+import type { Kho, Pallet } from '../data/types';
+import { pallet, tongPallet } from '../lib/kho';
 import { docMa } from '../lib/ma';
 import { soDo, xoay, type Slot } from '../lib/soDo';
-import { hinhMotor, hinhPallet, hop } from './hinh';
+import { hinhPallet, hinhThung, hop } from './hinh';
 import type { Mau } from './mau';
 
-const M = new T.Matrix4(), R = new T.Matrix4(), TRANG = new T.Color(1, 1, 1);
-const BON = [[-0.27, 0.27], [0.27, 0.27], [-0.27, -0.27], [0.27, -0.27]], HAI = [[-0.27, 0], [0.27, 0]], MOT = [[0, 0]];
+const M = new T.Matrix4(), R = new T.Matrix4(), C = new T.Color();
 /** Đặt vật vào chỗ s, xoay theo hướng kệ; (u, y, v) là lệch so với tâm pallet. */
-function dat(s: Slot, co: number, u: number, y: number, v: number) {
+function dat(s: Slot, co: [number, number, number], u: number, y: number, v: number) {
   const [x, z] = xoay(s.goc, u, v);
-  return M.makeScale(co, co, co).premultiply(R.makeRotationY((s.goc * Math.PI) / 180)).setPosition(s.x + x, s.y + y, s.z + z);
+  return M.makeScale(...co).premultiply(R.makeRotationY((s.goc * Math.PI) / 180)).setPosition(s.x + x, s.y + y, s.z + z);
 }
-/** Cách vẽ motor trên pallet theo cỡ trục: [tỉ lệ, các chỗ đặt]. */
-const xep = (truc: number): [number, number[][]] =>
-  truc < 28 ? [0.125, BON] : truc === 28 ? [0.15, BON] : truc < 40 ? [0.2, HAI] : truc === 40 ? [0.23, HAI] : [0.31, MOT];
+const DEU: [number, number, number] = [1, 1, 1], TOI_DA = 24;
+/** Cách xếp thùng: cỡ trục 50 là thùng to. Trả về cỡ thùng, số cột, số hàng sâu, số lớp. */
+const xep = (p: Pallet): { co: [number, number, number]; cot: number; sau: number; lop: number } =>
+  p.hang.some((h) => docMa(h.sku).truc >= 50) ? { co: [0.54, 0.52, 0.53], cot: 2, sau: 2, lop: 2 } : { co: [0.36, 0.34, 0.53], cot: 3, sau: 2, lop: 4 };
 
 type Lop = { hinh: T.BufferGeometry; toiDa: number; dat: (o: T.InstancedMesh) => number; phuThuoc: unknown[]; children: React.ReactNode; bong?: boolean };
 
@@ -41,24 +41,26 @@ type Props = { kho: Kho; chon: string | null; hienTrong: boolean; mau: Mau; onBa
 export function HangHoa({ kho, chon, hienTrong, mau, onBam }: Props) {
   const gPal = useMemo(hinhPallet, []);
   const gTrong = useMemo(() => hop(1.1, 0.9, 1), []);
-  const gMot = useMemo(() => ({ GH: hinhMotor(mau.motor, 'GH'), GV: hinhMotor(mau.motor, 'GV') }), [mau.motor]);
+  const gThung = useMemo(() => hinhThung(mau.thung), [mau.thung]);
   const { pallets, layout } = kho, { slots } = soDo(layout);
 
   const datHop = (coHang: boolean, cao: number) => (o: T.InstancedMesh) => {
     let n = 0;
-    for (const s of slots) if (!!pallet(kho, s.id) === coHang) o.setMatrixAt(n++, dat(s, 1, 0, cao, 0));
+    for (const s of slots) if (!!pallet(kho, s.id) === coHang) o.setMatrixAt(n++, dat(s, DEU, 0, cao, 0));
     return n;
   };
-  const datMotor = (dong: 'GH' | 'GV') => (o: T.InstancedMesh) => {
-    const nong = new T.Color(mau.hot).multiplyScalar(2.2);
+  /** Mỗi động cơ một thùng, xếp từ dưới lên, hàng trước ra trước. */
+  const datThung = (o: T.InstancedMesh) => {
     let n = 0;
     for (const s of slots) {
-      const h = pallet(kho, s.id);
-      if (!h || (docMa(h.sku).dong || 'GH') !== dong) continue;
-      const [r, cho] = xep(docMa(h.sku).truc);
-      for (const [x, z] of cho.slice(0, h.qty)) {
-        o.setMatrixAt(n, dat(s, r, x, 0.155, z));
-        o.setColorAt(n++, s.id === chon ? nong : TRANG);
+      const p = pallet(kho, s.id);
+      if (!p) continue;
+      const { co, cot, sau, lop } = xep(p), so = Math.min(tongPallet(p), cot * sau * lop);
+      for (let i = 0; i < so; i++) {
+        const c = i % cot, d = Math.floor(i / cot) % sau, l = Math.floor(i / (cot * sau));
+        o.setMatrixAt(n, dat(s, co, (c - (cot - 1) / 2) * (co[0] + 0.01), 0.155 + l * co[1], ((sau - 1) / 2 - d) * (co[2] + 0.01)));
+        o.setColorAt(n, C.setScalar(0.88 + ((n * 7) % 5) * 0.05)); // gỗ đậm nhạt khác nhau một chút
+        n++;
       }
     }
     return n;
@@ -66,7 +68,7 @@ export function HangHoa({ kho, chon, hienTrong, mau, onBam }: Props) {
   return (
     <>
       <LopVat hinh={gPal} toiDa={slots.length} dat={datHop(true, 0)} phuThuoc={[pallets, layout]} bong><meshLambertMaterial vertexColors /></LopVat>
-      {(['GH', 'GV'] as const).map((d) => <LopVat key={d} hinh={gMot[d]} toiDa={slots.length * 4} dat={datMotor(d)} phuThuoc={[kho, layout, chon, mau]} bong><meshLambertMaterial vertexColors /></LopVat>)}
+      <LopVat hinh={gThung} toiDa={slots.length * TOI_DA} dat={datThung} phuThuoc={[pallets, layout]} bong><meshLambertMaterial vertexColors /></LopVat>
       {hienTrong && <LopVat hinh={gTrong} toiDa={slots.length} dat={datHop(false, 0.5)} phuThuoc={[pallets, layout]}><meshBasicMaterial color={mau.post} transparent opacity={0.4} depthWrite={false} /></LopVat>}
       <VungBam key={slots.length} slots={slots} onBam={onBam} />
     </>
@@ -78,7 +80,7 @@ function VungBam({ slots, onBam }: { slots: Slot[]; onBam: (ids: string[]) => vo
   const ref = useRef<T.InstancedMesh>(null!);
   const hinh = useMemo(() => hop(1.25, 1.45, 1.2), []);
   useLayoutEffect(() => {
-    slots.forEach((s, i) => ref.current.setMatrixAt(i, dat(s, 1, 0, 0.72, 0)));
+    slots.forEach((s, i) => ref.current.setMatrixAt(i, dat(s, DEU, 0, 0.72, 0)));
     ref.current.instanceMatrix.needsUpdate = true;
     ref.current.computeBoundingSphere();
   }, [slots]);

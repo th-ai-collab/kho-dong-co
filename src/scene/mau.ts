@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-const TEN = ['sky', 'floor', 'mark', 'beam', 'post', 'motor', 'hot'] as const;
+const TEN = ['sky', 'floor', 'mark', 'tuong', 'beam', 'post', 'thung', 'chon'] as const;
 export type Mau = Record<(typeof TEN)[number], string>;
 
 /** Đọc màu từ biến CSS để 3D và giao diện dùng chung một bảng màu. */

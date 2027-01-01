@@ -33,7 +33,7 @@ export function KhoCanh({ kho, chon, hienTrong, goc, tin, onBam, onGoc }: Props)
             <NhaKho layout={kho.layout} mau={mau} />
             <KhungKe layout={kho.layout} mau={mau} />
             <HangHoa kho={kho} chon={chon} hienTrong={hienTrong} mau={mau} onBam={onBam} />
-            {slot && <DuongDi layout={kho.layout} slot={slot} mau={mau.hot} />}
+            {slot && <DuongDi layout={kho.layout} slot={slot} mau={mau.chon} />}
             <MayQuay slot={slot} goc={goc} nhan={nhan} />
           </Canvas>
           <div id="pin" ref={nhan} hidden={!slot}>{slot?.id}</div>

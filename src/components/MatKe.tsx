@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Ke, Kho } from '../data/types';
-import { dungKhu, pallet } from '../lib/kho';
-import { nhomCua } from '../lib/ma';
+import { pallet, palletDungKhu } from '../lib/kho';
+import { nhomCua, tachMa } from '../lib/ma';
 import { oSo } from '../lib/soDo';
 
 type Props = {
@@ -44,12 +44,12 @@ export function MatKe({ kho, nhom, khu, onKhu, chon, onCho, onKeo }: Props) {
 
   // Kéo chỉ bằng chuột; trên điện thoại vuốt là cuộn, nên dùng cách bấm rồi bấm.
   const nam = (id: string) => (e: PointerEvent) => { if (e.pointerType === 'mouse' && e.button === 0 && pallet(kho, id)) { e.preventDefault(); setKeo({ id, x: e.clientX, y: e.clientY, bay: false }); } };
-  const nguon = keo?.bay ? keo.id : chon, skuNguon = pallet(kho, nguon)?.sku;
+  const nguon = keo?.bay ? keo.id : chon, palNguon = pallet(kho, nguon);
 
   const cho = (k: Ke, t: number, o: number, b: 'T' | 'P') => {
-    const id = `${k.ma}-${oSo(o)}-${t}${b}`, h = pallet(kho, id), n = h && nhomCua(h.sku), s = { ke: k.ma, tang: t };
-    const lop = ['cho', h ? 'co' : '', nhom && n === nhom ? 'dam' : '', h && !dungKhu(kho, h.sku, s) ? 'lac' : '', id === nguon ? 'chon' : '', !h && skuNguon && kho.khu[nhomCua(skuNguon)] && dungKhu(kho, skuNguon, s) ? 'hop' : ''].filter(Boolean).join(' ');
-    const ten = `${id}: ${h ? `${h.sku}, ${h.qty} cái` : 'trống'}`;
+    const id = `${k.ma}-${oSo(o)}-${t}${b}`, h = pallet(kho, id), n = h && nhomCua(h.hang[0].sku), s = { ke: k.ma, tang: t };
+    const lop = ['cho', h ? 'co' : '', nhom && h?.hang.some((x) => nhomCua(x.sku) === nhom) ? 'dam' : '', h && !palletDungKhu(kho, h, s) ? 'lac' : '', id === nguon ? 'chon' : '', !h && palNguon?.hang.some((x) => kho.khu[nhomCua(x.sku)]) && palletDungKhu(kho, palNguon, s) ? 'hop' : ''].filter(Boolean).join(' ');
+    const ten = `${id}: ${h ? h.hang.map((x) => `${x.sku} ${x.qty} cái`).join(', ') : 'trống'}`;
     return onCho
       ? <button key={id} className={lop} data-cho={id} title={ten} aria-label={ten} onPointerDown={nam(id)} onClick={() => { if (!vuaKeo.current) onCho(id); }}>{n}</button>
       : <span key={id} className={lop}>{n}</span>;
@@ -68,7 +68,7 @@ export function MatKe({ kho, nhom, khu, onKhu, chon, onCho, onKeo }: Props) {
           </div>
         </section>
       ))}
-      {keo?.bay && <div id="bong" ref={bong} style={{ transform: `translate(${keo.x + 10}px,${keo.y + 10}px)` }}>{pallet(kho, keo.id)?.sku}</div>}
+      {keo?.bay && <div id="bong" ref={bong} style={{ transform: `translate(${keo.x + 10}px,${keo.y + 10}px)` }}>{[...new Set(pallet(kho, keo.id)?.hang.map((x) => tachMa(x.sku).nhan))].join(', ')}</div>}
     </div>
   );
 }

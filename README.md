@@ -17,6 +17,14 @@ Muốn điện thoại hoặc máy khác cùng mạng công ty vào được, d�
 - Mỗi ngày app tự sao lưu một bản vào `data/sao-luu`, giữ 30 bản. Chép thư mục này sang ổ khác định kỳ, phòng khi hỏng máy.
 - Khôi phục: tắt app, xoá `kho.db`, `kho.db-wal`, `kho.db-shm`, chép bản sao lưu vào và đổi tên thành `kho.db`.
 
+- Bản cũ mỗi chỗ chỉ ghi được một mã. Lần đầu mở bản này, app tự đổi dữ liệu và chép bản cũ ra `data/kho-truoc-nang-cap.db`. Cần quay lại bản cũ thì dùng file đó.
+
+## Nhãn trên thanh kệ
+
+App ghi mỗi pallet giống nhãn viết tay trên thanh cam: `GV32 - 1,5`, rồi từng tỉ số với nét đếm (đủ ô vuông gạch chéo là 5), nhãn V1 hoặc V2, và mũi tên chỉ pallet ở trên hay dưới thanh. Một pallet chứa được nhiều tỉ số và chỉ có một nhãn V.
+
+Màu trong app: vàng là chỗ cần tới, cam là nhãn trên kệ, xanh là nút bấm.
+
 ## Trang quản trị
 
 Bấm nút bên phải ô tên ở đầu trang. Lần đầu mở ngay trên máy chạy app để đặt mật khẩu chung, ít nhất 6 ký tự.
@@ -32,7 +40,9 @@ Kệ mới cần tem: `python3 scripts/tao_tem.py D 4 3` (tên kệ, số ô, s�
 ## Quy tắc tồn kho
 
 - Lấy hàng ở “Tra hàng”: trừ tồn ngay và ghi lịch sử. Bấm nhầm thì hoàn tác được.
-- Kiểm kê: nhập số đếm được trên kệ.
+- Lấy một tỉ số thì các tỉ số khác trên pallet giữ nguyên.
+- Nhập: cất nhiều tỉ số một lần, vào chỗ trống hoặc xếp thêm lên pallet cùng dòng, cùng công suất, cùng nhãn V. Xếp thêm vào mã đang có thì giữ ngày nhập cũ.
+- Kiểm kê: đếm cả pallet, sửa được nhãn V. Chuyển chỗ là chuyển cả pallet.
 
 ## Sửa code
 

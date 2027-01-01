@@ -1,18 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { boVe, coVe, vaoAdmin } from '../data/api';
-import type { Ke, Kho, Layout, TraLoi } from '../data/types';
-import { dungKhu, pallet } from '../lib/kho';
-import { nhomCua, soMa, tenMa } from '../lib/ma';
+import type { Ke, Kho, Layout, Pallet, TraLoi } from '../data/types';
+import { pallet, palletDungKhu } from '../lib/kho';
+import { nhomCua, soMa } from '../lib/ma';
 import { keDai, kiemLayout, nuaCo, soDo } from '../lib/soDo';
 import { KhoCanh } from '../scene/KhoCanh';
 import { Icon, type TenIcon } from './Icon';
 import { MatBang } from './MatBang';
 import { MatKe } from './MatKe';
+import { NhanKe } from './NhanKe';
 
 type Muc = 'ke' | 'khu' | 'xep';
 const MUC: Record<Muc, string> = { ke: 'Bố trí kệ', khu: 'Khu hàng', xep: 'Xếp pallet' };
 type Props = { kho: Kho; sanSang: boolean; ban: boolean; lam: (lenh: string, than: object) => Promise<TraLoi | null>; bao: (t: string, hoan?: () => void) => void; onThoat: () => void };
 const TONG = { kieu: 'tong', lan: 0 } as const, khong = () => {};
+const nhomPallet = (p: Pallet) => [...new Set(p.hang.map((h) => nhomCua(h.sku)))];
 const tenKhu = (ds?: string[]) => (ds ? ds.map((x) => `${x[0]} tầng ${x.slice(1)}`).join(', ') : 'Chưa chia khu');
 
 export function Admin(p: Props) {
@@ -35,8 +37,8 @@ export function Admin(p: Props) {
 
   const nhap: Layout = { ...kho.layout, ke }, doi = JSON.stringify(ke) !== JSON.stringify(kho.layout.ke), sai = doi ? kiemLayout(nhap) : [];
   const slots = soDo(kho.layout).slots, soHang = (ma: string) => slots.filter((s) => s.ke === ma && pallet(kho, s.id)).length;
-  const nhomDs = [...new Set([...Object.keys(kho.motors), ...Object.values(kho.pallets).map((x) => x.sku)].sort(soMa).map(nhomCua))].sort((a, b) => a.localeCompare(b));
-  const lac = slots.filter((s) => { const h = pallet(kho, s.id); return h && !dungKhu(kho, h.sku, s); });
+  const nhomDs = [...new Set([...Object.keys(kho.motors), ...Object.values(kho.pallets).flatMap((x) => x.hang.map((h) => h.sku))].sort(soMa).map(nhomCua))].sort((a, b) => a.localeCompare(b));
+  const lac = slots.filter((s) => { const h = pallet(kho, s.id); return h && !palletDungKhu(kho, h, s); });
   const hang = pallet(kho, chon);
 
   const thoat = () => { if (doi && hoi !== 'thoat') { setHoi('thoat'); return bao('Bố trí kệ chưa lưu. Bấm Thoát lần nữa để bỏ thay đổi.'); } boVe(); p.onThoat(); };
@@ -97,16 +99,16 @@ export function Admin(p: Props) {
           {muc === 'khu' && <>
             <h2 style={{ marginTop: 0 }}>Khu hàng</h2>
             <p className="mut">{nhom ? <>Bấm vào các tầng kệ để chọn khu cho <b>{nhom}</b>. Lưu ngay khi bấm.</> : 'Chọn nhóm hàng, rồi bấm vào tầng kệ. Khi nhập hàng, app gợi ý chỗ trống trong khu này trước.'}</p>
-            <ul className="list" id="nhoms">{nhomDs.map((n) => <li key={n}><button aria-current={n === nhom} onClick={() => setNhom(n === nhom ? null : n)}><span><b>{n}</b><small>{tenKhu(kho.khu[n])}</small></span><strong>{Object.values(kho.pallets).filter((x) => nhomCua(x.sku) === n).length} pallet</strong></button></li>)}</ul>
+            <ul className="list" id="nhoms">{nhomDs.map((n) => <li key={n}><button aria-current={n === nhom} onClick={() => setNhom(n === nhom ? null : n)}><span><b>{n}</b><small>{tenKhu(kho.khu[n])}</small></span><strong>{Object.values(kho.pallets).filter((x) => nhomPallet(x).includes(n)).length} pallet</strong></button></li>)}</ul>
           </>}
           {muc === 'xep' && <>
             <h2 style={{ marginTop: 0 }}>Xếp pallet</h2>
             {hang && chon ? <>
-              <div className="mon"><div><b>{hang.sku}</b><small>{tenMa(hang.sku, kho.motors[hang.sku])}</small></div><strong>{hang.qty}<small>cái</small></strong></div>
-              <p>Đang ở <b>{chon}</b>. Bấm vào chỗ trống để chuyển tới{kho.khu[nhomCua(hang.sku)] ? ', chỗ viền xanh là đúng khu' : ''}.</p>
+              <NhanKe pallet={hang} tang={soDo(kho.layout).slot[chon]!.tang} />
+              <p>Đang ở <b>{chon}</b>. Bấm vào chỗ trống để chuyển tới{nhomPallet(hang).some((n) => kho.khu[n]) ? ', chỗ viền xanh là đúng khu' : ''}.</p>
               <button id="boChon" onClick={() => setChon(null)}>Bỏ chọn</button>
             </> : <p className="mut">Dùng chuột kéo pallet sang chỗ trống, hoặc bấm vào pallet rồi bấm vào chỗ trống. Đây là cập nhật sổ, nhớ dời hàng thật theo.</p>}
-            {lac.length > 0 ? <><h3>Nằm ngoài khu quy định ({lac.length})</h3><ul className="list" id="lac">{lac.slice(0, 60).map((s) => <li key={s.id}><button aria-current={s.id === chon} onClick={() => bamCho(s.id)}><span><b>{s.id}</b><small>{pallet(kho, s.id)!.sku}, khu {tenKhu(kho.khu[nhomCua(pallet(kho, s.id)!.sku)])}</small></span></button></li>)}</ul></>
+            {lac.length > 0 ? <><h3>Nằm ngoài khu quy định ({lac.length})</h3><ul className="list" id="lac">{lac.slice(0, 60).map((s) => <li key={s.id}><button aria-current={s.id === chon} onClick={() => bamCho(s.id)}><span><b>{s.id}</b><small>{nhomPallet(pallet(kho, s.id)!).map((n) => `${n}: ${tenKhu(kho.khu[n])}`).join('; ')}</small></span></button></li>)}</ul></>
               : <p className="mut">{Object.keys(kho.khu).length ? 'Mọi pallet đều nằm đúng khu.' : 'Chưa chia khu cho nhóm hàng nào.'}</p>}
             {kho.mau && <details id="wipe"><summary>Xoá dữ liệu mẫu</summary>
               <p className="mut">Xoá số lượng, vị trí, mức tối thiểu và lịch sử. Giữ lại danh mục mã, bố trí kệ và khu hàng.</p>
@@ -123,7 +125,7 @@ export function Admin(p: Props) {
         </div>
       ) : (
         <main id="stage" className="cuon" aria-label="Mặt trước các kệ">
-          {muc === 'khu' ? <MatKe kho={kho} khu={nhom ? (kho.khu[nhom] ?? []) : null} nhom={nhom} onKhu={doiKhu} /> : <MatKe kho={kho} chon={chon} nhom={hang ? nhomCua(hang.sku) : null} onCho={bamCho} onKeo={(a, b) => void chuyen(a, b)} />}
+          {muc === 'khu' ? <MatKe kho={kho} khu={nhom ? (kho.khu[nhom] ?? []) : null} nhom={nhom} onKhu={doiKhu} /> : <MatKe kho={kho} chon={chon} nhom={hang ? nhomCua(hang.hang[0].sku) : null} onCho={bamCho} onKeo={(a, b) => void chuyen(a, b)} />}
         </main>
       )}
     </>

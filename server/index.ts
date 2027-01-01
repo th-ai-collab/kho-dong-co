@@ -98,10 +98,10 @@ async function xuLy(q: IncomingMessage, r: ServerResponse) {
     }
     if (q.method === 'GET' && a === 'xuat' && b === 'ton') {
       const k = kho.doc();
-      return csv(r, 'Ton kho', [['Vị trí', 'Mã', 'Mô tả', 'Số lượng', 'Ngày nhập'], ...soDo(k.layout).slots.flatMap((s) => { const h = k.pallets[s.id]; return h ? [[s.id, h.sku, tenMa(h.sku, k.motors[h.sku]), h.qty, h.in]] : []; })]);
+      return csv(r, 'Ton kho', [['Vị trí', 'Nhãn', 'Mã', 'Mô tả', 'Số lượng', 'Ngày nhập'], ...soDo(k.layout).slots.flatMap((s) => { const p = k.pallets[s.id]; return p ? p.hang.map((h) => [s.id, p.v, h.sku, tenMa(h.sku, k.motors[h.sku]), h.qty, h.in]) : []; })]);
     }
     if (q.method === 'GET' && a === 'xuat' && b === 'lich-su')
-      return csv(r, 'Lich su kho', [['Thời gian', 'Loại', 'Mã', 'Thay đổi', 'Vị trí', 'Chuyển đến', 'Còn lại', 'Đơn', 'Người làm'], ...kho.docLog(1_000_000).map((e) => [luc(e.t), e.k, e.sku, e.n, e.loc, e.to, e.left, e.don, e.by])]);
+      return csv(r, 'Lich su kho', [['Thời gian', 'Loại', 'Nhãn', 'Mã', 'Thay đổi', 'Vị trí', 'Chuyển đến', 'Còn lại', 'Đơn', 'Người làm'], ...kho.docLog(1_000_000).map((e) => [luc(e.t), e.k, e.v, e.sku, e.n, e.loc, e.to, e.left, e.don, e.by])]);
     return tra(r, 404, { loi: 'Không có đường dẫn này.' });
   }
   const f = resolve(DIST, '.' + (duong === '/' ? '/index.html' : duong));

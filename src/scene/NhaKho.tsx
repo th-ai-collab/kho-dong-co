@@ -21,7 +21,7 @@ export function NhaKho({ layout, mau }: { layout: Layout; mau: Mau }) {
   return (
     <>
       <mesh rotation-x={-Math.PI / 2} receiveShadow><planeGeometry args={[dai, rong]} /><meshLambertMaterial color={mau.floor} /></mesh>
-      {tuong.map(([a, b, c, x, y, z], i) => <mesh key={i} position={[x, y, z]}><boxGeometry args={[a, b, c]} /><meshLambertMaterial color={mau.beam} /></mesh>)}
+      {tuong.map(([a, b, c, x, y, z], i) => <mesh key={i} position={[x, y, z]}><boxGeometry args={[a, b, c]} /><meshLambertMaterial color={mau.tuong} /></mesh>)}
       {layout.ke.map((k) => (
         <group key={k.ma} position={[k.x, 0, k.z]} rotation-y={rad(k.goc)}>
           {[1.05, 3.75].map((d) => <mesh key={d} position={[0, 0.01, d]}><boxGeometry args={[keDai(k), 0.01, 0.08]} /><meshBasicMaterial color={mau.mark} /></mesh>)}
@@ -58,7 +58,8 @@ function KhungMot({ ke, mau }: { ke: Ke; mau: Mau }) {
     const cot = [0, ...dem(ke.o)].flatMap((o) => [-0.55, 0.55].map((d) => ({ g: hop(0.1, cao, 0.1), mau: mau.post, tai: [o * KT.oRong - dai / 2, cao / 2, d] as V })));
     const san = dem(ke.tang - 1).map((t) => t * KT.tangCao + 0.03).flatMap((y) => [
       ...[-0.55, 0.55].map((d) => ({ g: hop(dai, 0.13, 0.07), mau: mau.beam, tai: [0, y, d] as V })),
-      { g: hop(dai, 0.03, 1.05), mau: mau.beam, tai: [0, y + 0.05, 0] as V },
+      // Thanh đỡ ngang dưới pallet, mỗi ô bốn thanh.
+      ...dem(ke.o * 4).map((i) => ({ g: hop(0.06, 0.05, 1.05), mau: mau.beam, tai: [((i - 0.5) / 4) * KT.oRong - dai / 2, y + 0.04, 0] as V })),
     ]);
     return gop([...cot, ...san]);
   }, [ke.o, ke.tang, mau]);
