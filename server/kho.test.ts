@@ -68,6 +68,17 @@ test('quản trị ghi hàng vào một vị trí: chỗ trống, sửa số, b�
   k.datHang({ loc: 'A-01-1T', v: 'V1', cu: [{ sku: 'X', n: 6 }], hang: [] });
   assert.equal(p(k, 'A-01-1T'), null);
 });
+test('xóa kệ C: giữ kệ khi dữ liệu cũ còn hàng, chặn hàng nhập tay, ghi lịch sử', () => {
+  const k = mo(), ten = () => k.doc().layout.ke.map((x) => x.ma).join('');
+  assert.equal(ten(), 'ABC');
+  assert.equal(moKho(':memory:', { ...dau(), pallets: {} }).doc().layout.ke.length, 2);
+  k.nhap({ loc: 'C-02-1T', v: 'V1', hang: [{ sku: 'X', n: 1 }] });
+  assert.throws(() => k.xoaKe('C'), /tay ở C-02-1T/);
+  assert.deepEqual([ten(), p(k, 'C-01-1T').hang.length], ['ABC', 1]);
+  k.chuyen({ loc: 'C-02-1T', to: 'A-05-1T' });
+  const s = k.xoaKe('C').kho;
+  assert.deepEqual([ten(), Object.keys(s.pallets).sort().join(), s.log[0].k, s.log[0].n], ['AB', 'A-01-1T,A-05-1T,B-01-1T', 'Xóa kệ', -4]);
+});
 test('mở dữ liệu bản cũ: giữ đủ hàng và lịch sử, có bản chép trước khi đổi', () => {
   const thu = mkdtempSync(join(tmpdir(), 'kho-')), f = join(thu, 'kho.db'), cu = new DatabaseSync(f);
   cu.exec(`CREATE TABLE motors(sku TEXT PRIMARY KEY, mota TEXT, toithieu INTEGER) STRICT; INSERT INTO motors VALUES('X',NULL,NULL);
@@ -108,8 +119,8 @@ test('bố trí kệ: hàng đi theo kệ, không bỏ được chỗ còn hàng
   assert.throws(() => k.datKhu({ nhom: 'GH28', khu: ['Z1'] }), /không hợp lệ/);
 });
 test('đường đi giống cũ ở bố trí gốc, và vòng qua kệ khi bị chắn', () => {
-  const { slot } = soDo(LAYOUT_DAU), a = slot['C-01-1T']!, c = slot['A-12-3P']!;
-  assert.ok(Math.abs(a.x + 14) < 0.11 && Math.abs(a.met - 7) <= 1 && Math.abs(c.met - 54) <= 1, `${a.x} ${a.met} ${c.met}`);
+  const { slot } = soDo(LAYOUT_DAU), a = slot['B-01-1T']!, c = slot['A-12-3P']!;
+  assert.ok(Math.abs(a.x + 14) < 0.11 && Math.abs(a.met - 15) <= 1 && Math.abs(c.met - 54) <= 1, `${a.x} ${a.met} ${c.met}`);
   for (const l of [LAYOUT_DAU, { ...LAYOUT_DAU, ke: [{ ma: 'A', x: -12, z: 2, goc: 90, o: 5, tang: 1 }, { ma: 'B', x: 5, z: -4, goc: 180, o: 6, tang: 2 }, { ma: 'C', x: 16, z: 2, goc: 270, o: 6, tang: 2 }] }]) {
     assert.deepEqual(kiemLayout(l), []);
     const d = soDo(l);
