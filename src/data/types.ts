@@ -11,6 +11,7 @@ export type Motor = { sku: string; desc?: string; min?: number };
 export type SuKien = { id: number; t: string; by: string; k: string; sku: string; n: number; loc: string; to?: string; left: number; don?: string; v?: NhanV };
 /** Một kệ: tâm (x, z) tính từ giữa kho, goc là hướng mặt trước (0, 90, 180, 270 độ). */
 export type Ke = { ma: string; x: number; z: number; goc: number; o: number; tang: number };
+/** ban là điểm vào kho, nơi đường đi bắt đầu (tên cũ từ thời có bàn kho). */
 export type Layout = { dai: number; rong: number; ban: [number, number]; ke: Ke[] };
 /** Nhóm hàng (GH28, GV50...) -> các khu được xếp, "A1" là kệ A tầng 1. Không có khoá là xếp đâu cũng được. */
 export type Khu = Record<string, string[]>;

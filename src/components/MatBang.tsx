@@ -24,7 +24,7 @@ export function MatBang({ layout, chon, onChon, onDat }: Props) {
       <defs><pattern id="luoi" width={1} height={1} patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="var(--mark)" strokeOpacity={0.35} strokeWidth={0.04} /></pattern></defs>
       <rect x={-dai / 2} y={-rong / 2} width={dai} height={rong} fill="var(--floor)" />
       <rect x={-dai / 2} y={-rong / 2} width={dai} height={rong} fill="url(#luoi)" stroke="var(--ink)" strokeWidth={0.2} />
-      <g transform={`translate(${ban[0]} ${ban[1] + 0.9})`}><rect x={-0.9} y={-0.4} width={1.8} height={0.8} rx={0.15} fill="var(--post)" /><text x={1.3} y={0.4} fontSize={1.1} fontWeight={700} fill="var(--ink)">Bàn kho</text></g>
+      <text x={ban[0]} y={rong / 2 - 0.5} fontSize={1.1} fontWeight={700} textAnchor="middle" fill="var(--ink)">Lối vào</text>
       {ke.map((k) => {
         const L = keDai(k);
         return (

@@ -35,7 +35,7 @@ export function ChiTiet(p: Props) {
       {slot && <>
         <BienViTri kho={kho} slot={slot} />
         {pal && !hang && <NhanKe pallet={pal} sku={sku} onSku={p.onChonMa} />}
-        <p className="mut">{hang && <><b>Ở đây có {hang.qty} cái</b>, nhập {ngay(hang.in)}. </>}Cách bàn kho khoảng {slot.met} m.</p>
+        {hang && <p className="mut"><b>Ở đây có {hang.qty} cái</b>, nhập {ngay(hang.in)}.</p>}
       </>}
       {slot && hang ? <FormLay key={slot.id + sku} coSan={hang.qty} onLay={(n) => p.onLay(slot.id, hang.sku, n)} bao={bao} />
         : slot && pal ? <p><b>Bấm vào tỉ số cần lấy trên nhãn cam.</b></p>
@@ -47,7 +47,7 @@ export function ChiTiet(p: Props) {
         <ul className="list">
           {ds.map((s) => {
             const h = hangO(kho, s.id, sku)!, v = pallet(kho, s.id)!.v;
-            return <li key={s.id}><button aria-current={s.id === chon} onClick={() => p.onXemCho(s.id)}><span><b>{s.id}{v && ` (${v})`}</b><small>Nhập {ngay(h.in)}, cách {s.met} m</small></span><strong>{h.qty} cái</strong></button></li>;
+            return <li key={s.id}><button aria-current={s.id === chon} onClick={() => p.onXemCho(s.id)}><span><b>{s.id}{v && ` (${v})`}</b><small>Nhập {ngay(h.in)}</small></span><strong>{h.qty} cái</strong></button></li>;
           })}
         </ul>
       </>}

@@ -17,7 +17,7 @@ export const tongTon = (k: Kho, sku: string) => Object.keys(k.pallets).reduce((n
 /** Chỗ này có đúng khu admin quy định cho mã không. Nhóm chưa chia khu thì chỗ nào cũng đúng. */
 export const dungKhu = (k: Kho, sku: string, s: { ke: string; tang: number }) => { const khu = k.khu[nhomCua(sku)]; return !khu || khu.includes(khuCua(s)); };
 export const palletDungKhu = (k: Kho, p: Pallet, s: { ke: string; tang: number }) => p.hang.every((h) => dungKhu(k, h.sku, s));
-/** Chỗ trống, đúng khu của mã xếp trước, rồi tới gần bàn kho. */
+/** Chỗ trống, đúng khu của mã xếp trước, rồi tới gần lối vào. */
 export const choTrong = (k: Kho, sku?: string) =>
   soDo(k.layout).slots.filter((s) => !pallet(k, s.id)).sort((a, b) => (sku ? +dungKhu(k, sku, b) - +dungKhu(k, sku, a) : 0) || a.met - b.met || a.tang - b.tang);
 export const sapHet = (k: Kho) => Object.values(k.motors).filter((m) => m.min && tongTon(k, m.sku) < m.min).map((m) => m.sku).sort(soMa);

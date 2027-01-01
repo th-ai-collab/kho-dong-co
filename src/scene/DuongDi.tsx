@@ -4,11 +4,11 @@ import type { Layout } from '../data/types';
 import { soDo, type Slot } from '../lib/soDo';
 import { hop } from './hinh';
 
-/** Khối vàng ở chỗ được chọn và đường đi từ bàn kho. */
+/** Khối vàng ở chỗ được chọn và đường đi từ cửa kho. */
 export function DuongDi({ layout, slot, mau }: { layout: Layout; slot: Slot; mau: string }) {
   const khoi = useMemo(() => hop(1.28, 1.45, 1.25), []);
   const canh = useMemo(() => new T.EdgesGeometry(khoi), [khoi]);
-  const diem = useMemo(() => soDo(layout).duongToi(slot), [layout, slot]), xoayY = (slot.goc * Math.PI) / 180;
+  const diem = useMemo(() => [[layout.ban[0], layout.rong / 2] as [number, number], ...soDo(layout).duongToi(slot)], [layout, slot]), xoayY = (slot.goc * Math.PI) / 180;
   return (
     <>
       <group position={[slot.x, slot.y + 0.72, slot.z]} rotation-y={xoayY}>

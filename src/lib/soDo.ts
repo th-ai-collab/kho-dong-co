@@ -6,7 +6,7 @@ export type Slot = {
   x: number; y: number; z: number;
   /** Chỗ đứng ở lối đi, và chỗ sát kệ. */
   loi: [number, number]; sat: [number, number];
-  /** Quãng đường đi bộ từ bàn kho (mét). */
+  /** Quãng đường đi bộ từ lối vào (mét). */
   met: number;
 };
 export type SoDo = { slots: Slot[]; slot: Record<string, Slot | undefined>; duongToi: (s: Slot) => [number, number][] };
@@ -25,7 +25,7 @@ export const nuaCo = (k: Ke): [number, number] => (k.goc % 180 ? [KT.keSau / 2, 
 
 const O = 0.5, HUONG = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
-/** Loang từ bàn kho ra khắp lối đi, vòng qua kệ, để biết đường ngắn nhất tới mọi chỗ. */
+/** Loang từ lối vào ra khắp lối đi, vòng qua kệ, để biết đường ngắn nhất tới mọi chỗ. */
 function loang(l: Layout) {
   const nx = Math.round(l.dai / O), nz = Math.round(l.rong / O);
   const oi = (x: number, z: number) => [Math.floor((x + l.dai / 2) / O), Math.floor((z + l.rong / 2) / O)] as const;
@@ -49,7 +49,7 @@ function loang(l: Layout) {
     }
   }
   const met = (x: number, z: number) => { const [i, j] = oi(x, z); const d = trong(i, j) ? xa[j * nx + i] : -1; return d < 0 ? Infinity : d * O; };
-  /** Đường từ bàn kho tới (x, z), chỉ gồm các đoạn ngang và dọc. `h` là hướng ưu tiên khi rời đích. */
+  /** Đường từ lối vào tới (x, z), chỉ gồm các đoạn ngang và dọc. `h` là hướng ưu tiên khi rời đích. */
   function duong(x: number, z: number, h: number): [number, number][] {
     let [i, j] = oi(x, z);
     // Mỗi đoạn là một đường ngang (giữ z) hoặc dọc (giữ x); khúc cua là giao của hai đoạn liền nhau.
@@ -64,7 +64,7 @@ function loang(l: Layout) {
       i += HUONG[h][0]; j += HUONG[h][1];
     }
     if (!doan.length) doan.push({ ngang: true, giu: z });
-    // Đoạn đầu và cuối đi qua đúng đích và bàn kho, bỏ sai số do chia ô.
+    // Đoạn đầu và cuối đi qua đúng đích và lối vào, bỏ sai số do chia ô.
     doan[0].giu = doan[0].ngang ? z : x;
     if (doan.length === 1) doan.push({ ngang: !doan[0].ngang, giu: 0 });
     const cuoi = doan[doan.length - 1];
@@ -106,7 +106,7 @@ export function kiemLayout(l: Layout): string[] {
   for (const k of l.ke) {
     const [a, b] = nuaCo(k);
     if (Math.abs(k.x) + a > l.dai / 2 + le || Math.abs(k.z) + b > l.rong / 2 + le) loi.push(`Kệ ${k.ma} vượt ra ngoài kho.`);
-    if (Math.abs(k.x - l.ban[0]) < a + 1 && Math.abs(k.z - l.ban[1] - 0.5) < b + 1) loi.push(`Kệ ${k.ma} đè lên bàn kho.`);
+    if (Math.abs(k.x - l.ban[0]) < a + 1 && Math.abs(k.z - l.ban[1] - 0.5) < b + 1) loi.push(`Kệ ${k.ma} chắn lối vào.`);
   }
   l.ke.forEach((k, i) => l.ke.slice(i + 1).forEach((m) => {
     const [a, b] = nuaCo(k), [c, d] = nuaCo(m);

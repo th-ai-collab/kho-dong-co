@@ -10,9 +10,9 @@ const XANH = '#12408f';
 const dem = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const rad = (goc: number) => (goc * Math.PI) / 180;
 
-/** Sàn, tường, vạch lối đi, số ô, bàn kho. */
+/** Sàn, tường, vạch lối đi, số ô. */
 export function NhaKho({ layout, mau }: { layout: Layout; mau: Mau }) {
-  const nhieuNhat = Math.max(...layout.ke.map((k) => k.o)), { dai, rong, ban } = layout, X = dai / 2, Z = rong / 2;
+  const nhieuNhat = Math.max(...layout.ke.map((k) => k.o)), { dai, rong } = layout, X = dai / 2, Z = rong / 2;
   const soO = useMemo(() => dem(nhieuNhat).map((o) => chuTexture(oSo(o), 128, 96, 84, mau.mark)), [mau, nhieuNhat]);
   const tuong: [number, number, number, number, number, number][] = [
     [dai + 0.3, 1.1, 0.3, 0, 0.55, -Z], [0.3, 1.1, rong, -X, 0.55, 0], [0.3, 1.1, rong, X, 0.55, 0],
@@ -33,10 +33,6 @@ export function NhaKho({ layout, mau }: { layout: Layout; mau: Mau }) {
           <Bien chu={k.ma} px={100} co={[128, 128]} cao={26} tai={[-keDai(k) / 2 - 0.9, k.tang * KT.tangCao + 0.4, 0]} mau={mau} />
         </group>
       ))}
-      <group position={[ban[0], 0, ban[1] + 0.9]}>
-        <mesh position-y={0.38} castShadow><boxGeometry args={[1.8, 0.75, 0.8]} /><meshLambertMaterial color={mau.post} /></mesh>
-        <Bien chu="Bàn kho" px={60} co={[320, 96]} cao={22} tai={[0, 1.9, 0]} mau={mau} />
-      </group>
     </>
   );
 }

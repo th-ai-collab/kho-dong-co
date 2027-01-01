@@ -25,7 +25,7 @@ export function NhapHang({ kho, chon, onChon, onNhap, onLuuMa, bao }: Props) {
   const ma = maCua(kho, nhan), mau = ma[0];
   const hang = ma.flatMap((sku) => { const n = Math.floor(+(sl[sku] ?? 0)); return n > 0 ? [{ sku, n }] : []; }), tong = hang.reduce((t, h) => t + h.n, 0);
 
-  // Chỗ cất: pallet đang chứa cùng loại và cùng nhãn V, rồi tới chỗ trống đúng khu, gần bàn kho.
+  // Chỗ cất: pallet đang chứa cùng loại và cùng nhãn V, rồi tới chỗ trống đúng khu, gần lối vào.
   const cung = mau ? soDo(kho.layout).slots.filter((s) => { const p = pallet(kho, s.id); return p && (v === null || p.v === v) && p.hang.some((h) => tachMa(h.sku).nhan === nhan); }) : [];
   const trong = choTrong(kho, mau), co = (id: string | null) => [...cung, ...trong].some((s) => s.id === id);
   const loc = co(chon) ? chon : (trong[0]?.id ?? null);
@@ -53,7 +53,7 @@ export function NhapHang({ kho, chon, onChon, onNhap, onLuuMa, bao }: Props) {
         {mau && <>
           <label htmlFor="iloc">Cất vào vị trí</label>
           <select id="iloc" required value={loc ?? ''} onChange={(e) => onChon(e.target.value)}>
-            <optgroup label="Chỗ trống">{trong.map((s) => <option key={s.id} value={s.id}>{s.id}, cách {s.met} m{khu && dungKhu(kho, mau, s) ? ', đúng khu' : ''}</option>)}</optgroup>
+            <optgroup label="Chỗ trống">{trong.map((s) => <option key={s.id} value={s.id}>{s.id}{khu && dungKhu(kho, mau, s) ? ', đúng khu' : ''}</option>)}</optgroup>
             {cung.length > 0 && <optgroup label={`Xếp thêm vào pallet ${nhan}`}>{cung.map((s) => { const p = pallet(kho, s.id)!; return <option key={s.id} value={s.id}>{s.id}{p.v && ` (${p.v})`}, đang có {tongPallet(p)} cái</option>; })}</optgroup>}
           </select>
           {khu && <p className={sai ? 'canhbao' : 'mut'} id="khu">{sai ? 'Chỗ này ngoài khu quy định. ' : ''}Nhóm {nhomCua(mau)} xếp ở {khu.map((x) => `kệ ${x[0]} tầng ${x.slice(1)}`).join(', ')}.</p>}
