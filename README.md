@@ -35,7 +35,7 @@ Bấm nút bên phải ô tên ở đầu trang. Lần đầu mở ngay trên m�
 
 Quên mật khẩu: tắt app, chạy `npm run xoa-mat-khau`, mở lại rồi đặt mật khẩu mới.
 Mật khẩu chỉ khoá phần bố trí kệ, khu hàng, ghi hàng theo vị trí và xoá dữ liệu mẫu. Lấy, nhập, chuyển, kiểm kê thì ai mở app cũng làm được.
-Bỏ hẳn một kệ còn hàng mẫu: tắt app, chạy `npm run xoa-ke C` để xem, rồi `npm run xoa-ke C -- --xoa`. App sao lưu trước, ghi lịch sử, và từ chối nếu kệ có hàng đã nhập hoặc sửa tay.
+Dữ liệu tạo từ bản có kệ C và kệ B 12 ô: tắt app, chạy `npm run thu-gon` để xem hàng ở những chỗ sẽ bỏ, rồi `npm run thu-gon -- --xoa`. Lệnh này sao lưu trước, ghi lịch sử, thay bố trí kệ đã lưu bằng bố trí trong `src/config.ts`, và từ chối nếu ở đó có hàng đã nhập hoặc sửa tay.
 Kệ mới cần tem: `python3 scripts/tao_tem.py D 4 3` (tên kệ, số ô, số tầng).
 
 ## Quy tắc tồn kho

@@ -1,4 +1,4 @@
-import type { Ke, Layout } from './data/types.ts';
+import type { Layout } from './data/types.ts';
 
 /** Kích thước chung của kệ và lối đi (mét). Sửa ở đây khi có số đo thật. */
 export const KT = {
@@ -14,12 +14,15 @@ export const LAYOUT_DAU: Layout = {
   dai: 40,
   rong: 25,
   ban: [-17.5, 10.5],
-  // Từ trong ra cửa: A, B.
+  // Từ trong ra cửa: A, B. Ô 01 của hai kệ thẳng hàng nhau.
   ke: [
     { ma: 'A', x: 1.5, z: -9, goc: 0, o: 12, tang: 3 },
-    { ma: 'B', x: 1.5, z: -1.5, goc: 0, o: 12, tang: 3 },
+    { ma: 'B', x: -1.2, z: -1.5, goc: 0, o: 10, tang: 3 },
   ],
 };
 
-/** Kệ C của bố trí ban đầu cũ. Dữ liệu cũ còn hàng trên kệ này thì vẫn giữ kệ, tới khi chạy `npm run xoa-ke C`. */
-export const KE_C_CU: Ke = { ma: 'C', x: 1.5, z: 6, goc: 0, o: 12, tang: 3 };
+/** Bố trí ban đầu trước đây. Dữ liệu cũ còn hàng ở chỗ đã bỏ thì giữ bố trí này, tới khi chạy `npm run thu-gon`. */
+export const LAYOUT_CU: Layout = {
+  ...LAYOUT_DAU,
+  ke: ['A', 'B', 'C'].map((ma, i) => ({ ma, x: 1.5, z: -9 + i * 7.5, goc: 0, o: 12, tang: 3 })),
+};

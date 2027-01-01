@@ -68,16 +68,16 @@ test('quản trị ghi hàng vào một vị trí: chỗ trống, sửa số, b�
   k.datHang({ loc: 'A-01-1T', v: 'V1', cu: [{ sku: 'X', n: 6 }], hang: [] });
   assert.equal(p(k, 'A-01-1T'), null);
 });
-test('xóa kệ C: giữ kệ khi dữ liệu cũ còn hàng, chặn hàng nhập tay, ghi lịch sử', () => {
-  const k = mo(), ten = () => k.doc().layout.ke.map((x) => x.ma).join('');
-  assert.equal(ten(), 'ABC');
-  assert.equal(moKho(':memory:', { ...dau(), pallets: {} }).doc().layout.ke.length, 2);
-  k.nhap({ loc: 'C-02-1T', v: 'V1', hang: [{ sku: 'X', n: 1 }] });
-  assert.throws(() => k.xoaKe('C'), /tay ở C-02-1T/);
-  assert.deepEqual([ten(), p(k, 'C-01-1T').hang.length], ['ABC', 1]);
-  k.chuyen({ loc: 'C-02-1T', to: 'A-05-1T' });
-  const s = k.xoaKe('C').kho;
-  assert.deepEqual([ten(), Object.keys(s.pallets).sort().join(), s.log[0].k, s.log[0].n], ['AB', 'A-01-1T,A-05-1T,B-01-1T', 'Xóa kệ', -4]);
+test('thu gọn kho: giữ bố trí cũ khi còn hàng, chặn hàng nhập tay, ghi lịch sử', () => {
+  const k = mo(), co = () => k.doc().layout.ke.map((x) => x.ma + x.o).join();
+  assert.equal(co(), 'A12,B12,C12');
+  assert.equal(moKho(':memory:', { ...dau(), pallets: {} }).doc().layout, LAYOUT_DAU);
+  k.nhap({ loc: 'B-11-1T', v: 'V1', hang: [{ sku: 'X', n: 1 }] });
+  assert.throws(() => k.thuGon(), /tay ở B-11-1T/);
+  assert.deepEqual([co(), p(k, 'C-01-1T').hang.length], ['A12,B12,C12', 1]);
+  k.chuyen({ loc: 'B-11-1T', to: 'A-05-1T' });
+  const s = k.thuGon().kho;
+  assert.deepEqual([co(), Object.keys(s.pallets).sort().join(), s.log[0].k, s.log[0].n], ['A12,B10', 'A-01-1T,A-05-1T,B-01-1T', 'Bỏ chỗ', -4]);
 });
 test('mở dữ liệu bản cũ: giữ đủ hàng và lịch sử, có bản chép trước khi đổi', () => {
   const thu = mkdtempSync(join(tmpdir(), 'kho-')), f = join(thu, 'kho.db'), cu = new DatabaseSync(f);

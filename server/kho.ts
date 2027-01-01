@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { KE_C_CU, LAYOUT_DAU } from '../src/config.ts';
+import { LAYOUT_CU, LAYOUT_DAU } from '../src/config.ts';
 import { khuCua, kiemLayout, soDo } from '../src/lib/soDo.ts';
 import { homNay } from '../src/lib/ngay.ts';
 import { NHAN_V, type Ke, type Kho, type Khu, type Layout, type Motor, type NhanV, type Pallet, type SuKien, type TraLoi } from '../src/data/types.ts';
@@ -114,10 +114,11 @@ export function moKho(file: string, banDau?: BanDau) {
     for (const e of banDau.log) chay('INSERT INTO log(t,nguoi,k,sku,n,loc,den,con,dahoan) VALUES(?,?,?,?,?,?,?,?,1)', e.t, e.by, e.k, e.sku, e.n, e.loc, e.to ?? null, e.left);
   });
 
-  // Dữ liệu cũ chưa lưu bố trí mà còn hàng trên kệ C: giữ kệ C để hàng không bị mất chỗ.
-  if (!docMeta('layout') && mot("SELECT 1 x FROM hang WHERE loc LIKE 'C-%'")) ghiMeta('layout', JSON.stringify({ ...LAYOUT_DAU, ke: [...LAYOUT_DAU.ke, KE_C_CU] }));
+  /** Hàng ở chỗ mà bố trí ban đầu không còn. `tay` là chỗ đã có người thao tác, tức không còn là số mẫu. */
+  const hangThua = () => nhieu('SELECT h.*, EXISTS(SELECT 1 FROM log l WHERE l.loc=h.loc OR l.den=h.loc) tay FROM hang h ORDER BY h.loc').filter((h) => !Object.hasOwn(soDo(LAYOUT_DAU).slot, h.loc));
+  // Dữ liệu cũ chưa lưu bố trí mà còn hàng ở chỗ đã bỏ: giữ bố trí cũ để hàng không bị mất chỗ.
+  if (!docMeta('layout') && hangThua().length) ghiMeta('layout', JSON.stringify(LAYOUT_CU));
 
-  const hangTrenKe = (ma: string) => nhieu("SELECT h.*, EXISTS(SELECT 1 FROM log l WHERE l.loc=h.loc OR l.den=h.loc) tay FROM hang h WHERE h.loc LIKE ? ORDER BY h.loc", ma + '-%');
   function luuLayout(b: Dong) {
     if (!Array.isArray(b.ke) || !b.ke.length || b.ke.length > 26) throw new Loi('Kho cần từ 1 đến 26 kệ.', 400);
     const so = (v: unknown) => { if (typeof v !== 'number' || !Number.isFinite(v)) throw new Loi('Vị trí kệ không hợp lệ.', 400); return v; };
@@ -226,15 +227,13 @@ export function moKho(file: string, banDau?: BanDau) {
     }),
     /** Lưu bố trí kệ. Kệ di chuyển thì hàng đi theo kệ; không cho bỏ chỗ đang có hàng. */
     datLayout: (b: Dong) => giaoDich(() => luuLayout(b)),
-    /** Hàng đang ở trên một kệ. `tay` là chỗ đã có người thao tác, tức không còn là số mẫu. */
-    hangTrenKe,
-    /** Bỏ hẳn một kệ cùng hàng mẫu trên kệ, ghi lịch sử từng mã. Có chỗ đã thao tác tay thì từ chối. */
-    xoaKe: (ma: string) => giaoDich(() => {
-      if (!layout().ke.some((k) => k.ma === ma)) throw new Loi(`Không có kệ ${ma}.`);
-      const ds = hangTrenKe(ma), tay = [...new Set(ds.filter((h) => h.tay).map((h) => h.loc))];
-      if (tay.length) throw new Loi(`Kệ ${ma} có hàng nhập hoặc sửa tay ở ${tay.join(', ')}. Chuyển hàng đó đi trước.`);
-      for (const h of ds) { datSo(h.loc, h.sku, 0); ghi('', { k: 'Xóa kệ', sku: h.sku, n: -h.qty, loc: h.loc, con: 0, v: h.v }); }
-      luuLayout({ ke: layout().ke.filter((k) => k.ma !== ma) });
+    hangThua,
+    /** Đưa kho về bố trí ban đầu, bỏ hàng mẫu ở chỗ không còn, ghi lịch sử từng mã. Có chỗ đã thao tác tay thì từ chối. */
+    thuGon: () => giaoDich(() => {
+      const ds = hangThua(), tay = [...new Set(ds.filter((h) => h.tay).map((h) => h.loc))];
+      if (tay.length) throw new Loi(`Có hàng nhập hoặc sửa tay ở ${tay.join(', ')}. Chuyển hàng đó đi trước.`);
+      for (const h of ds) { datSo(h.loc, h.sku, 0); ghi('', { k: 'Bỏ chỗ', sku: h.sku, n: -h.qty, loc: h.loc, con: 0, v: h.v }); }
+      luuLayout(LAYOUT_DAU);
     }),
     /** Đặt các khu cho một nhóm hàng; danh sách rỗng là xếp đâu cũng được. */
     datKhu: (b: Dong) => giaoDich(() => {
